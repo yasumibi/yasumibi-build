@@ -2,6 +2,7 @@
 
 ・BreadcrumbList：ページのパンくず（nav.crumb）から作る。検索結果に「ホーム › 熱海 › 宿名」のように出やすくなる
 ・ItemList     ：宿の一覧（ol.rl の宿名リンク）があるページだけ。上位50軒まで
+・WebSite＋Organization：トップだけ。同じ名前の歌手と区別してもらうため、別名とSNS（sameAs）を入れる（2026/11/23）
 ・見た目は変わらない。何度動かしても同じ結果（前に入れたものは入れ替える）
 ・宿の★（楽天の口コミ）は入れない（Googleの決まりで、よそのサイトの評価は構造化データに使えないため）
 """
@@ -78,6 +79,18 @@ def itemlist(page, url):
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "url": u} for i, (n, u) in enumerate(items)]}
 
 
+SITE_ID = SITE + "#website"
+ORG_ID = SITE + "#organization"
+SITE_LD = {"@context": "https://schema.org", "@graph": [
+    {"@type": "WebSite", "@id": SITE_ID, "name": "YASUMIBI", "alternateName": ["神日カレンダー", "やすみび"],
+     "url": SITE, "inLanguage": "ja", "publisher": {"@id": ORG_ID},
+     "description": "温泉宿・ホテルがいちばん安い日（神日）がわかる旅行サイト。楽天トラベルの口コミ★4.3以上の宿だけを、条件をそろえて毎日比べる。"},
+    {"@type": "Organization", "@id": ORG_ID, "name": "YASUMIBI", "alternateName": ["神日カレンダー", "やすみび"], "url": SITE,
+     "logo": {"@type": "ImageObject", "url": SITE + "assets/img/icon-512.png", "width": 512, "height": 512},
+     "sameAs": ["https://www.instagram.com/yasumibi.travel/", "https://www.tiktok.com/@yasumibi.travel"]},
+]}
+
+
 def main():
     n = nb = ni = 0
     for root, dirs, files in os.walk(OUT):
@@ -91,11 +104,12 @@ def main():
             if 'name="robots" content="noindex' in s: continue
             s0 = OLD.sub("", s)
             blocks = [b for b in (crumbs(s0, url), itemlist(s0, url)) if b]
+            if url == SITE: blocks.insert(0, SITE_LD)   # トップ：サイト名・運営・SNS
             if not blocks:
                 s0 = crumb_list(s0, url)
                 if s0 != s: open(p, "w", encoding="utf-8").write(s0)
                 continue
-            nb += any(b["@type"] == "BreadcrumbList" for b in blocks); ni += any(b["@type"] == "ItemList" for b in blocks)
+            nb += any(b.get("@type") == "BreadcrumbList" for b in blocks); ni += any(b.get("@type") == "ItemList" for b in blocks)
             js = "".join('<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>"
                          for b in blocks)   # 文字の中の </script> で切れないように、JSONの中だけ </ を逃がす
             s1 = crumb_list(s0.replace("</head>", f"{MARK_S}{js}{MARK_E}\n</head>", 1), url)
