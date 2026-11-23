@@ -63,3 +63,14 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -m "料金更新 $(TZ=Asia/Tokyo date +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+      - name: yasumibi.com が新しい中身になったか確かめる（古いまま止まっていたことがあったため。2026/11/23）
+        continue-on-error: true
+        run: |
+          want=$(grep -o '[0-9]*/[0-9]*時点' site/areas/atami/index.html | head -1)
+          for i in $(seq 1 30); do
+            got=$(curl -s "https://yasumibi.com/areas/atami/" | grep -o '[0-9]*/[0-9]*時点' | head -1)
+            [ "$got" = "$want" ] && { echo "yasumibi.com は最新（$got）"; exit 0; }
+            sleep 20
+          done
+          echo "::warning title=yasumibi.com が古いまま::公開した中身は ${want}、yasumibi.com は ${got}。Cloudflare のキャッシュやカスタムドメインを確かめる"
+          exit 1
