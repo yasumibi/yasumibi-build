@@ -228,14 +228,15 @@ for meta in AREA["hotels"]:
     _iu = f"https://travel.rakuten.co.jp/HOTEL/{meta['no']}/{meta['no']}.html"
     info_link = f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={urllib.parse.quote(_iu, safe='')}&m={urllib.parse.quote(_iu, safe='')}"
     dmi = next((i for i, mm in enumerate(months) if (mm["y"], mm["m"]) == DEFAULT_YM), 0)
-    # 最初に開く月（だいたい2〜3か月先）に空室が無い宿は、空室のある月のうち、いちばん安い日がある月を開く（2026/11/24）。
-    # 前は「2月は2食付きプランの空室がありません」が見出しの神日に出て、空いていない宿に見えていた（112軒）
-    def _fmin(mm):
-        vs = [v for i, v in enumerate(mm["p"][:mm["days"]]) if v and datetime.date(mm["y"], mm["m"], i + 1) >= TODAY]
+    # 最初に開く月：その宿の「半年でいちばん安い日」がある月（2026/11/24 決定）。見出しの神日・下の「安い日」・検索結果の説明文の金額をそろえる。
+    # すぐ先の日は予定を立てにくいので、今日から14日より先の日から探す。無ければ今日以降、それも無ければ（満室）いつもの月（約75日先）
+    _cut = TODAY + datetime.timedelta(days=14)
+    def _fmin(mm, frm):
+        vs = [v for i, v in enumerate(mm["p"][:mm["days"]]) if v and datetime.date(mm["y"], mm["m"], i + 1) >= frm]
         return min(vs) if vs else 0
-    if not _fmin(months[dmi]):
-        _c = [(_fmin(mm), i) for i, mm in enumerate(months) if _fmin(mm)]
-        if _c: dmi = min(_c)[1]
+    for _frm in (_cut, TODAY):
+        _c = [(_fmin(mm, _frm), i) for i, mm in enumerate(months) if _fmin(mm, _frm)]
+        if _c: dmi = min(_c)[1]; break
     H["dm"] = dmi
     H["camp"] = dict(bookEnd=CARD_CAMP["book_end"], outLast=CARD_CAMP["out_last"], bonus=CARD_BONUS)
     m0 = months[dmi]
