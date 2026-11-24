@@ -99,7 +99,7 @@ def tabbar(base, cur):
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import summary_rows, is_b, plan_s, plan_l, COND_PLAN, usual_price, is_hc, place_of, lowest_upcoming, WD_JA, summary_text, ev_bar_line
 from common import CARD_CAMP, CARD_BONUS, camp_html, camp_live, camp_ok
-from common import FETCHED, PRH, fa_label, fa_range, PRICE_NOTE
+from common import FETCHED, PRH, fa_label, fa_range, PRICE_NOTE, TODAY
 from common import AREAS
 from tagarea import pages_for_hotel
 from common import tabbar, footer, site_header, og_meta, load_area, logo_html, CARD_AFF, SLUG, jan_min, MONTHS, DEFAULT_YM, KY, KM, ASOF_BY_AREA, ASOF, AREA_JA, month_prices
@@ -228,6 +228,14 @@ for meta in AREA["hotels"]:
     _iu = f"https://travel.rakuten.co.jp/HOTEL/{meta['no']}/{meta['no']}.html"
     info_link = f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={urllib.parse.quote(_iu, safe='')}&m={urllib.parse.quote(_iu, safe='')}"
     dmi = next((i for i, mm in enumerate(months) if (mm["y"], mm["m"]) == DEFAULT_YM), 0)
+    # 最初に開く月（だいたい2〜3か月先）に空室が無い宿は、空室のある月のうち、いちばん安い日がある月を開く（2026/11/24）。
+    # 前は「2月は2食付きプランの空室がありません」が見出しの神日に出て、空いていない宿に見えていた（112軒）
+    def _fmin(mm):
+        vs = [v for i, v in enumerate(mm["p"][:mm["days"]]) if v and datetime.date(mm["y"], mm["m"], i + 1) >= TODAY]
+        return min(vs) if vs else 0
+    if not _fmin(months[dmi]):
+        _c = [(_fmin(mm), i) for i, mm in enumerate(months) if _fmin(mm)]
+        if _c: dmi = min(_c)[1]
     H["dm"] = dmi
     H["camp"] = dict(bookEnd=CARD_CAMP["book_end"], outLast=CARD_CAMP["out_last"], bonus=CARD_BONUS)
     m0 = months[dmi]
@@ -277,7 +285,7 @@ for meta in AREA["hotels"]:
     peers.sort(key=lambda h: jan_min(h["p"]))
     peer_html = "".join(peer_li(h) for h in peers)
     room_html = (f'<figure class="room"><a href="{esc(info_link)}" target="_blank" rel="noopener sponsored"><img src="{esc(info["room"])}" alt="{esc(name)}の客室（楽天トラベル掲載写真）" loading="lazy"></a><figcaption>客室の一例（写真：楽天トラベル）</figcaption></figure>' if info.get("room") else "")
-    kdl = "・".join(f"{KM}/{d}({wd(KY,KM,d)})" for d in kd[:3])
+    kdl = "・".join(f"{m0['m']}/{d}({wd(m0['y'], m0['m'], d)})" for d in kd[:3])   # 最初に開く月（空室が無ければ別の月）に合わせる
     # 検索する人の言葉（宿名＋安い日・最安値）に合わせる。料金は毎日の更新で新しくなる
     _lo = lowest_upcoming(meta["no"])
     if _lo:
