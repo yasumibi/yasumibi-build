@@ -539,6 +539,34 @@ def area_gap(nos):
     return dict(n=len(ds), med=int(round(_st.median(ds) / 100.0)) * 100, cnt=sum(1 for x in ds if x >= 10000))
 
 
+def area_cheap_wd(nos):
+    """安い曜日（2026/11/30 案A）：宿ごとに曜日別の料金の真ん中を、その宿の全体の真ん中でわった値の、エリアの真ん中で決める。
+    金曜も4%以上高い → 「日〜木泊」、土曜だけ5%以上高い → 「土曜以外」、曜日の差が小さい → None。年末年始・3連休の日曜は除く。"""
+    import statistics as _st, jp_holidays as _jh
+    nyd = lambda d: (d.month == 12 and d.day >= 29) or (d.month == 1 and d.day <= 3)
+    rel = {i: [] for i in range(7)}
+    for no in nos:
+        xs = []
+        for k, v in PRH.get(str(no), {}).items():
+            try: v = int(v or 0)
+            except (TypeError, ValueError): continue
+            if not v: continue
+            d = _dt.date.fromisoformat(k)
+            if d < TODAY or d > WINDOW_END or nyd(d) or (d.weekday() == 6 and _jh.name(d + _dt.timedelta(days=1))): continue
+            xs.append((d, v))
+        if len(xs) < 20: continue
+        m = _st.median(v for d, v in xs)
+        for i in range(7):
+            w = [v for d, v in xs if d.weekday() == i]
+            if len(w) >= 3: rel[i].append(_st.median(w) / m)
+    r = {i: _st.median(v) for i, v in rel.items() if len(v) >= 3}
+    if 4 not in r or 5 not in r: return None
+    base = min(r.values())
+    if r[4] >= base * 1.04 and r[5] >= base * 1.05: return "日〜木泊"
+    if r[5] >= base * 1.05: return "土曜以外"
+    return None
+
+
 def man(v):
     """2.2万円／4,000円（1万円以上は万円で小数1けた）"""
     return f"{v / 10000:.1f}万円" if v >= 10000 else f"{int(round(v, -2)):,}円"

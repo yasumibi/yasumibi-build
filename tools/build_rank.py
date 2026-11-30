@@ -18,7 +18,7 @@ ONSEN = {"hakone", "atami", "kusatsu", "yufuin", "beppu", "arima", "kinosaki", "
          "nasu", "ikaho", "shima", "yugawara", "isawa", "yuzawa", "okuhida", "wakura", "dogo", "kurokawa", "ibusuki", "zao", "naruko",
          "shiobara", "hanamaki", "bandaiatami", "iizaka", "higashiyama", "tsukioka", "unazuki", "awara", "nozawa", "hirugami", "izunagaoka",
          "yumura", "misasa", "kaike", "tamatsukuri", "yubara", "kirishima", "tokachigawa", "yunoyama", "nagato", "yuda", "tsuetate", "totsukawa"}   # 検索で上位（2026/10/29時点で2位）。タイトルを変えずに様子を見るエリア
-from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man
+from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
                     month_prices, ASOF_BY_AREA, ASOF, TODAY)
 
@@ -286,16 +286,26 @@ for a in AREAS:
     _lows = [x for x in (lowest_upcoming(n) for n in nos) if x]
     # 「◯◯ 安い時期」で探す人の言葉に合わせる（2026/11/2 週次レポートの改善②）。食事条件は、そのエリアで比べている条件にする
     #   検索語は「◯◯温泉 安い時期」「◯◯ 旅館 安い」が多い → 「安い時期」「宿」「安い」と、温泉地は「◯◯温泉」を題名に入れる。最安値でクリックされやすく
+    _wd = area_cheap_wd(nos) if _g else None
+    _lo = "・".join(f"{m}月" for m in (_af.get("lows") or [])[:2])
     if a["key"] in KEEP_TITLE or not _lows:
         title = f"{nm}の宿・いちばん安い日（神日）｜★4.3以上の{len(nos)}軒・毎日更新｜YASUMIBI"
+    elif _lo and _g:   # 答えを先頭に（2026/11/30 案A）。スマホの検索結果で見える前のほうに「いつ安いか」を入れる
+        title = (f"{ask}は{_lo}｜" + (f"{_wd}が安い" if _g["med"] >= 10000 and _wd else "土曜でも料金が変わりにくい" if _g["med"] < 10000 else f"★4.3以上{len(nos)}軒を毎日比較") + "｜YASUMIBI")
     else:
         title = f"{ask}・{'いちばん安い日' if is_b(a['key']) else '宿がいちばん安い日'}（神日）｜★4.3以上{len(nos)}軒・2名{plan_s(a['key'])}¥{min(_lows)[0]:,}〜｜YASUMIBI"
     # 検索結果の説明文に、答え（安い時期・いちばん安い日）を先に出す（2026/11/16。「◯◯ 安い時期」で表示されてもクリックされていなかった）
-    if _g:   # 検索結果の説明文：比べた範囲 → 日にちで変わる額 → 安い時期 → 条件（2026/11/20）
-        _lo = "・".join(f"{m}月" for m in (_af.get("lows") or [])[:2])
+    if _g and _lo:   # 検索結果の説明文：答え（安い時期・曜日）→ 日にちで変わる額 → 比べた範囲（2026/11/30 案A）
+        _sub = ask.replace("の安い時期", "").replace("が安い時期", "")   # 有馬温泉／仙台のホテル
+        _kind = "ホテル" if is_b(a["key"]) else "宿"
+        _wp = {"土曜以外": "、土曜以外の泊まり", "日〜木泊": "、日〜木曜の泊まり"}.get(_wd, "") if _g["med"] >= 10000 else ""
+        desc = (f"{_sub}がいちばん安いのは{_lo}{_wp}。"
+                + (f"土曜より2人で約{man(_g['med'])}安い日があります。" if _g["med"] >= 10000 else f"土曜でも料金が変わりにくく、差は2人で約{man(_g['med'])}。")
+                + f"★4.3以上の{_kind}{len(nos)}軒を、半年分すべての日で毎日比べています。")
+    elif _g:   # 安い時期が出せないとき（前の文面）
         desc = (f"{alab}の★4.3以上の{'ホテル' if is_b(a['key']) else '宿'}{len(nos)}軒を、半年分すべての日で比べました。"
                 + (f"土曜より、2人で約{man(_g['med'])}安い日があります。" if _g["med"] >= 10000 else f"土曜でも料金が変わりにくく、差は2人で約{man(_g['med'])}。")
-                + (f"いちばん安い時期は{_lo}。" if _lo else "") + f"2名{plan_s(a['key'])}・毎日更新。")
+                + f"2名{plan_s(a['key'])}・毎日更新。")
     else:
       desc = ("".join(_as[:2]) + f"★4.3以上の{len(nos)}軒の料金を毎日比べています。") if _as else \
            f"{alab}の★4.3以上・{plan_l(a['key'])}の宿{len(nos)}軒を、毎日の料金で比べて、月ごとにいちばん安い日（神日）を出しています。休みを、安い日に合わせるなら。"

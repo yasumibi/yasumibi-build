@@ -199,7 +199,7 @@ def list_section(area, base, src=None):
         dat = f'<script type="application/json" id="list-data">{json.dumps(data(area), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
         attrs = f'data-area="{area}"'
     else:
-        rows = '<li class="rempty">読み込んでいます…</li>'
+        rows = '<li class="rempty rload">読み込んでいます…</li>'
         more = '<button type="button" class="more2" id="lmore" hidden>もっと見る</button>'
         title = "全エリアの宿"; meal = '<span class="meal" id="lmeal" hidden></span>'; cnt = ""; dat = ""
         attrs = f'data-src="{src}"'
