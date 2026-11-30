@@ -15,7 +15,7 @@ DATA = os.environ.get("YB_DATA", os.path.join(ROOT, "data"))
 JST = dt.timezone(dt.timedelta(hours=9))
 CF_SITE_TAG = os.environ.get("CF_SITE_TAG") or "0a93914d9d3d4e50838308c6548442f3"   # Cloudflare Web Analytics のサイト（yasumibi-site.pages.dev +2。秘密ではない）
 INTERNAL_FILTER_SINCE = dt.datetime(2026, 11, 16, 10, 31, tzinfo=dt.timezone(dt.timedelta(hours=9)))   # GA4 の内部トラフィックのフィルタを「有効」にした日時
-EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry"]
+EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry", "section_view"]   # section_view：エリアページの区画が見られた（2026/12/1）
 
 # ---- 対象の週
 if len(sys.argv) > 1:
@@ -81,6 +81,9 @@ def ga4():
             by.setdefault(r["sessionSource"], [])
             if len(by[r["sessionSource"]]) < 20: by[r["sessionSource"]].append({"landingPage": r["landingPage"], "sessions": r["sessions"], "engagedSessions": r["engagedSessions"]})
         g["landing_by_source"] = by
+        # エリアページに着いた訪問（2026/12/1）：着地ページごとの訪問・しっかり見た訪問・閲覧数
+        g["area_landing"] = run(["landingPage"], ["sessions", "engagedSessions", "screenPageViews"], 200, "sessions",
+                                {"filter": {"fieldName": "landingPage", "stringFilter": {"matchType": "BEGINS_WITH", "value": "/areas/"}}})
     except Exception as e:
         err("ga4.landing_by_source", e)
     try:
@@ -344,7 +347,17 @@ def sc_fetch(s, d0, d1):
             allq = q(["query"], 5000)
             # 狙っている言葉（2026/11/17）：「◯◯ 安い時期」の形と、箱根・熱海を含む言葉は、300件の外でも全部残す
             watch = by_imp([r for r in allq if re.search(WATCH_Q, r["query"])], 1000)
+            # エリアページ（2026/12/1）：ページ×検索語。エリアページへの入口がいちばん多いので、どの言葉でどのエリアに来たかを残す
+            try:
+                body = {"startDate": d0.isoformat(), "endDate": d1.isoformat(), "dimensions": ["page", "query"], "rowLimit": 5000, "dataState": "all", "type": "web",
+                        "dimensionFilterGroups": [{"filters": [{"dimension": "page", "operator": "contains", "expression": "/areas/"}]}]}
+                r = s.post(url, json=body, timeout=60)
+                aq = [dict(page=row["keys"][0], query=row["keys"][1], clicks=row["clicks"], impressions=row["impressions"],
+                           ctr=round(row["ctr"], 4), position=round(row["position"], 1)) for row in (r.json().get("rows", []) if r.status_code == 200 else [])]
+            except Exception:
+                aq = []
             return {"site": site, "totals": tot[0] if tot else {"clicks": 0, "impressions": 0},
+                    "area_pages": by_imp([r for r in allp if "/areas/" in r["page"]], 200), "area_queries": by_imp(aq, 500),
                     "daily": sorted(q(["date"], 10), key=lambda r: r["date"]),
                     "queries": by_imp(allq, 300), "watch_queries": watch, "pages": by_imp(allp, 300), "devices": q(["device"], 5),
                     "pages_with_impressions": sc_page_counts(allp)}
