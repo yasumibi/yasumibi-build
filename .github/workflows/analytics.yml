@@ -3,6 +3,10 @@ name: 週1回のアクセス集計
 on:
   schedule:
     - cron: "7 22 * * 0"   # 毎週月曜 7:07（日本時間）。先週（月〜日）の分
+    # 予備（2026/11/30）：GitHub の予約は混むと遅れたり来なかったりする。先週のファイルがもう有れば、何もしないで終わる
+    - cron: "37 0 * * 1"   # 月曜 9:37
+    - cron: "37 3 * * 1"   # 月曜 12:37
+    - cron: "37 9 * * 1"   # 月曜 18:37
   workflow_dispatch:
     inputs:
       day:
@@ -30,9 +34,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - name: 予約の起動で、先週のファイルがもう有れば終わる（予備の起動の重なりを防ぐ）
+        id: chk
+        run: |
+          f=$(python3 -c "import datetime as d;t=(d.datetime.utcnow()+d.timedelta(hours=9)).date();m=t-d.timedelta(days=t.weekday()+7);i=m.isocalendar();print(f'{i[0]}-W{i[1]:02d}')")
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "data/analytics/$f.json" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "::notice title=集計済み::$f.json が有るので終わります"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v6
+        if: steps.chk.outputs.skip != 'true'
         with: { python-version: "3.12" }
       - name: GA4 と Cloudflare から取り出す
+        if: steps.chk.outputs.skip != 'true'
         env:
           GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
@@ -44,6 +55,7 @@ jobs:
           pip install -q google-auth requests
           python3 tools/fetch_analytics.py ${{ github.event.inputs.day }}
       - name: 結果の概要（鍵は出さない）
+        if: steps.chk.outputs.skip != 'true'
         run: |
           python3 - <<'PY'
           import json, glob
@@ -60,12 +72,12 @@ jobs:
           ai = d.get('ai_crawlers') or {}
           print(f"::notice title=AIクローラー（先週）::{ {k: (v['total'], v['ok_2xx'], v['not_ok']) for k, v in (ai.get('bots') or {}).items()} }")
           if d.get('ai_crawlers_check_last7'): print(f"::notice title=AIクローラー（過去7日間・確かめ用）::{d['ai_crawlers_check_last7']}")
-          print(f"::notice title=AI・4xxのページ::{[(x['path'], x['count'], x['bots']) for x in (ai.get('paths_4xx') or [])[:8]]}")
+          print(f"::notice title=AI・読めなかったページ（4xx・5xx）::{[(x['path'], x['count'], x['status']) for x in (ai.get('paths_error') or ai.get('paths_4xx') or [])[:8]]}")
           print(f"::notice title=AI・一覧にないbot::{[(x['user_agent'][:60], x['count']) for x in (ai.get('other_bot_uas') or [])[:10]]}")
           for e in d['errors']: print(f"::warning title={e['where']}::{e['error'][:600]}")
           PY
       - name: 非公開の yasumibi-data に保存
-        if: ${{ github.event.inputs.save != 'no' }}
+        if: ${{ github.event.inputs.save != 'no' && steps.chk.outputs.skip != 'true' }}
         working-directory: data
         run: |
           git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"

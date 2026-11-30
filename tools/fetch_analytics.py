@@ -225,54 +225,59 @@ def _bot_of(ua):
 
 
 def ai_crawlers(t_from=None, t_to=None):
-    """先週7日分（月〜日・日本時間）。t_from/t_to を渡すと、その期間（確かめ用）。"""
+    """先週7日分（月〜日・日本時間）。t_from/t_to を渡すと、その期間（確かめ用）。
+    Cloudflare の無料プランは1回に問い合わせられる期間が短いので、1日ずつ問い合わせて足し合わせる（2026/11/30）。"""
     t0 = t_from or dt.datetime.combine(start, dt.time(0), JST)
     t1 = t_to or dt.datetime.combine(end + dt.timedelta(days=1), dt.time(0), JST)
     z = cf_zone_tag()
     utc = lambda t: t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    base = f'{{ datetime_geq: "{utc(t0)}", datetime_lt: "{utc(t1)}", requestSource: "eyeball" }}'
-    parts = []
-    for i, b in enumerate(AI_BOTS):   # クローラーごと：1時間ごと×ステータス
-        parts.append(f'b{i}: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%{b}%" }}] }}, limit: 5000) '
-                     '{ count dimensions { datetimeHour edgeResponseStatus } }')
-    q = "query($z: String!) { viewer { zones(filter: { zoneTag: $z }) { " + " ".join(parts) + " } } }"
-    a = cf_zone_query(q, {"z": z})
-    res = {"from": t0.isoformat(timespec="minutes"), "to": t1.isoformat(timespec="minutes"), "source": "httpRequestsAdaptiveGroups（userAgent で判定）",
-           "bots": {}, "daily": {}}
-    for i, b in enumerate(AI_BOTS):
-        rows = a[f"b{i}"]
-        if not rows: continue
-        st = {"2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0}; day = {}
-        for r in rows:
-            c = r["count"]; s = r["dimensions"]["edgeResponseStatus"]; k = f"{s // 100}xx"
-            if k in st: st[k] += c
-            dd = dt.datetime.fromisoformat(r["dimensions"]["datetimeHour"].replace("Z", "+00:00")).astimezone(JST).date().isoformat()
-            day[dd] = day.get(dd, 0) + c
-        name = {"bingbot": "BingBot", "meta-externalagent": "Meta-ExternalAgent", "meta-externalfetcher": "Meta-ExternalFetcher"}.get(b, b)
-        res["bots"][name] = {"total": sum(st.values()), "ok_2xx": st["2xx"], "not_ok": st["3xx"] + st["4xx"] + st["5xx"],
-                             "3xx": st["3xx"], "4xx": st["4xx"], "5xx": st["5xx"]}
-        res["daily"][name] = dict(sorted(day.items()))
-    res["bots"] = dict(sorted(res["bots"].items(), key=lambda x: -x[1]["total"]))
-    # ChatGPT のよく読んだページ／4xx のページ／一覧にない「bot」らしいユーザーエージェント
     or_ai = "{ OR: [" + ", ".join(f'{{ userAgent_like: "%{b}%" }}' for b in AI_BOTS) + "] }"
-    q2 = ("query($z: String!) { viewer { zones(filter: { zoneTag: $z }) { "
-          f'oai: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%OAI-SearchBot%" }}] }}, limit: 20, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath }} }} '
-          f'cgu: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%ChatGPT-User%" }}] }}, limit: 20, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath }} }} '
-          f'e4: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {or_ai}, {{ edgeResponseStatus_geq: 400, edgeResponseStatus_lt: 500 }}] }}, limit: 200, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath userAgent edgeResponseStatus }} }} '
-          f'other: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ OR: [{{ userAgent_like: "%bot%" }}, {{ userAgent_like: "%Bot%" }}, {{ userAgent_like: "%crawler%" }}, {{ userAgent_like: "%spider%" }}, {{ userAgent_like: "%-User%" }}, {{ userAgent_like: "%AI%" }}] }}] }}, limit: 100, orderBy: [count_DESC]) {{ count dimensions {{ userAgent }} }} '
-          "} } }")
-    b2 = cf_zone_query(q2, {"z": z})
-    res["top_paths"] = {"OAI-SearchBot": [{"path": r["dimensions"]["clientRequestPath"], "count": r["count"]} for r in b2["oai"]],
-                        "ChatGPT-User": [{"path": r["dimensions"]["clientRequestPath"], "count": r["count"]} for r in b2["cgu"]]}
-    e4 = {}
-    for r in b2["e4"]:
-        p = r["dimensions"]["clientRequestPath"]; bot = _bot_of(r["dimensions"]["userAgent"]) or "?"
-        x = e4.setdefault(p, {"path": p, "count": 0, "bots": {}, "status": {}})
-        x["count"] += r["count"]; x["bots"][bot] = x["bots"].get(bot, 0) + r["count"]
-        sc = str(r["dimensions"]["edgeResponseStatus"]); x["status"][sc] = x["status"].get(sc, 0) + r["count"]
-    res["paths_4xx"] = sorted(e4.values(), key=lambda x: -x["count"])[:20]
-    res["other_bot_uas"] = [{"user_agent": r["dimensions"]["userAgent"][:200], "count": r["count"]} for r in b2["other"]
-                            if not _bot_of(r["dimensions"]["userAgent"])][:30]
+    res = {"from": t0.isoformat(timespec="minutes"), "to": t1.isoformat(timespec="minutes"), "source": "httpRequestsAdaptiveGroups（userAgent で判定・1日ずつ）",
+           "bots": {}, "daily": {}}
+    st_all, day_all, oai, cgu, err, other = {}, {}, {}, {}, {}, {}
+    a0 = t0
+    while a0 < t1:
+        a1 = min(a0 + dt.timedelta(days=1), t1)
+        base = f'{{ datetime_geq: "{utc(a0)}", datetime_lt: "{utc(a1)}", requestSource: "eyeball" }}'
+        parts = [f'b{i}: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%{b}%" }}] }}, limit: 1000) '
+                 '{ count dimensions { date edgeResponseStatus } }' for i, b in enumerate(AI_BOTS)]
+        parts += [f'oai: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%OAI-SearchBot%" }}] }}, limit: 50, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath }} }}',
+                  f'cgu: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ userAgent_like: "%ChatGPT-User%" }}] }}, limit: 50, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath }} }}',
+                  # 読めなかった回数：4xx と 5xx（2026/11/30 に 5xx を足した）
+                  f'er: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {or_ai}, {{ edgeResponseStatus_geq: 400, edgeResponseStatus_lt: 600 }}] }}, limit: 200, orderBy: [count_DESC]) {{ count dimensions {{ clientRequestPath userAgent edgeResponseStatus }} }}',
+                  f'other: httpRequestsAdaptiveGroups(filter: {{ AND: [{base}, {{ OR: [{{ userAgent_like: "%bot%" }}, {{ userAgent_like: "%Bot%" }}, {{ userAgent_like: "%crawler%" }}, {{ userAgent_like: "%spider%" }}, {{ userAgent_like: "%-User%" }}, {{ userAgent_like: "%AI%" }}] }}] }}, limit: 100, orderBy: [count_DESC]) {{ count dimensions {{ userAgent }} }}']
+        q = "query($z: String!) { viewer { zones(filter: { zoneTag: $z }) { " + " ".join(parts) + " } } }"
+        a = cf_zone_query(q, {"z": z})
+        for i, b in enumerate(AI_BOTS):
+            name = {"bingbot": "BingBot", "meta-externalagent": "Meta-ExternalAgent", "meta-externalfetcher": "Meta-ExternalFetcher"}.get(b, b)
+            for r in a.get(f"b{i}") or []:
+                c = r["count"]; k = f'{r["dimensions"]["edgeResponseStatus"] // 100}xx'
+                stt = st_all.setdefault(name, {"2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0})
+                if k in stt: stt[k] += c
+                dd = r["dimensions"]["date"]; d = day_all.setdefault(name, {}); d[dd] = d.get(dd, 0) + c
+        for key, box in (("oai", oai), ("cgu", cgu)):
+            for r in a.get(key) or []:
+                pth = r["dimensions"]["clientRequestPath"]; box[pth] = box.get(pth, 0) + r["count"]
+        for r in a.get("er") or []:
+            pth = r["dimensions"]["clientRequestPath"]; bot = _bot_of(r["dimensions"]["userAgent"]) or "?"
+            x = err.setdefault(pth, {"path": pth, "count": 0, "bots": {}, "status": {}})
+            x["count"] += r["count"]; x["bots"][bot] = x["bots"].get(bot, 0) + r["count"]
+            sc = str(r["dimensions"]["edgeResponseStatus"]); x["status"][sc] = x["status"].get(sc, 0) + r["count"]
+        for r in a.get("other") or []:
+            ua = r["dimensions"]["userAgent"]
+            if not _bot_of(ua): other[ua[:200]] = other.get(ua[:200], 0) + r["count"]
+        a0 = a1
+    for name, stt in st_all.items():
+        res["bots"][name] = {"total": sum(stt.values()), "ok_2xx": stt["2xx"], "not_ok": stt["3xx"] + stt["4xx"] + stt["5xx"],
+                             "3xx": stt["3xx"], "4xx": stt["4xx"], "5xx": stt["5xx"]}
+        res["daily"][name] = dict(sorted(day_all.get(name, {}).items()))
+    res["bots"] = dict(sorted(res["bots"].items(), key=lambda x: -x[1]["total"]))
+    top = lambda d, n: [{"path": k, "count": v} for k, v in sorted(d.items(), key=lambda x: -x[1])[:n]]
+    res["top_paths"] = {"OAI-SearchBot": top(oai, 20), "ChatGPT-User": top(cgu, 20)}
+    res["paths_error"] = sorted(err.values(), key=lambda x: -x["count"])[:20]   # 読めなかったURLの上位（4xx・5xx）
+    res["paths_4xx"] = [x for x in res["paths_error"] if any(s.startswith("4") for s in x["status"])]   # 前の名前（週次レポートとの互換）
+    res["not_ok_total"] = sum(v["4xx"] + v["5xx"] for v in res["bots"].values())
+    res["other_bot_uas"] = [{"user_agent": k, "count": v} for k, v in sorted(other.items(), key=lambda x: -x[1])[:30]]
     return res
 
 
@@ -369,22 +374,29 @@ def search_console():
 
 def pack_check():
     """楽パック（航空券＋宿）のリンクが、まだ宿の検索結果を開くか（公式のAPIではなく画面の仕組みなので、形が変わったら気づけるように。2026/11/17）。
-    アフィリエイトで包まないURLを、宿2軒で開いてみる。HTTP 200 で、題名に「検索結果」、本文に宿名があればOK"""
+    アフィリエイトで包まないURLを、宿2軒で開いてみる。HTTP 200 で、題名に「検索結果」、本文に宿名があればOK。
+    2026/11/30：その日に空室が無いと宿名が出ず「空室が見つかりませんでした」になる（リンクは正しい）。日を変えて3回まで試し、
+    空室なしの画面もリンクの形としてはOKにする（vacancy で区別）"""
     import re as _re, urllib.request as _u
-    d = dt.date.today() + dt.timedelta(days=45); b = d + dt.timedelta(days=1)
     res = []
     for no, arr, name in ((29924, "OKA", "グランビュー沖縄"), (76941, "SPK", "ホテル日航札幌")):
         ymd = lambda k, x: f"&{k}Yy={x.year}&{k}Mm={x.month}&{k}Dd={x.day}"
-        u = ("https://package.travel.rakuten.co.jp/anafrt/hotel/searchHotelExecute?fDptab=1&suOtona=2&suTomariHeya=1"
-             f"&noTomariHotel={no}" + ymd("dHatuToujyou", d) + ymd("dTyakuToujyou", b) + ymd("dCheckIn", d) + ymd("dCheckOut", b)
-             + f"&cdHatuKuukou=HND&cdTyakuKuukou={arr}&cdHatuKuukouHukuro={arr}&cdTyakuKuukouHukuro=HND")
-        try:
-            r = _u.urlopen(_u.Request(u, headers={"User-Agent": "Mozilla/5.0 (YASUMIBI link check)"}), timeout=30)
-            body = r.read().decode("utf-8", "replace"); t = (_re.search(r"<title>(.*?)</title>", body, _re.S) or [None, ""])[1]
-            ok = r.status == 200 and "検索結果" in t and name in body
-            res.append(dict(hotel=no, status=r.status, ok=ok, title=t.strip()[:60]))
-        except Exception as e:
-            res.append(dict(hotel=no, ok=False, error=str(e)[:120]))
+        row = None
+        for add in (45, 52, 59):
+            d = dt.date.today() + dt.timedelta(days=add); b = d + dt.timedelta(days=1)
+            u = ("https://package.travel.rakuten.co.jp/anafrt/hotel/searchHotelExecute?fDptab=1&suOtona=2&suTomariHeya=1"
+                 f"&noTomariHotel={no}" + ymd("dHatuToujyou", d) + ymd("dTyakuToujyou", b) + ymd("dCheckIn", d) + ymd("dCheckOut", b)
+                 + f"&cdHatuKuukou=HND&cdTyakuKuukou={arr}&cdHatuKuukouHukuro={arr}&cdTyakuKuukouHukuro=HND")
+            try:
+                r = _u.urlopen(_u.Request(u, headers={"User-Agent": "Mozilla/5.0 (YASUMIBI link check)"}), timeout=30)
+                body = r.read().decode("utf-8", "replace"); t = (_re.search(r"<title>(.*?)</title>", body, _re.S) or [None, ""])[1]
+                hit, empty = name in body, "空室が見つかりませんでした" in body
+                row = dict(hotel=no, date=d.isoformat(), status=r.status, ok=r.status == 200 and "検索結果" in t and (hit or empty),
+                           vacancy=hit, title=t.strip()[:60])
+                if hit: break
+            except Exception as e:
+                row = dict(hotel=no, date=d.isoformat(), ok=False, error=str(e)[:120])
+        res.append(row)
     out["pack_check"] = dict(ok=all(x["ok"] for x in res), hotels=res)
 
 
