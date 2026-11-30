@@ -6,7 +6,7 @@
 import os, sys, json, html, datetime, calendar, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import img_v, tile_img, place_of, bk_attr
-from common import (AREAS, MONTHS, DEFAULT_YM, PRH, SLUG, TODAY, CARD_CAMP, is_b, load_area, OUT)
+from common import (AREAS, MONTHS, DEFAULT_YM, PRH, SLUG, TODAY, CARD_CAMP, CARD_AFF, is_b, load_area, OUT)
 from tagdefs import tags_of, INFO, TAGS
 
 AFF = "589faade.b97f81b7.589faadf.010fa421"
@@ -198,7 +198,13 @@ def list_section(area, base, src=None):
         cnt = f"{n}軒"
         dat = f'<script type="application/json" id="list-data">{json.dumps(data(area), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
         attrs = f'data-area="{area}"'
+        # 楽天カードを持っていない人にだけ、並び替えの下に1行（2026/12/1 決定：案B）。持っている人には出さない
+        # 先に html に yb-have を付けてから出すので、持っている人で一瞬出て消える（ずれる）ことはない
+        card = ('<script>try{if(localStorage.getItem("yb_card")==="have")document.documentElement.classList.add("yb-have")}catch(e){}</script>'
+                f'<p class="rcard" data-place="area_card">はじめて楽天カードを作ると <b>+5,000円分</b>のポイント<small>（入会特典・条件あり）</small>'
+                f'<a href="{CARD_AFF}" target="_blank" rel="nofollow sponsored noopener">くわしく<span aria-hidden="true">›</span></a></p>')
     else:
+        card = ""
         rows = '<li class="rempty rload">読み込んでいます…</li>'
         more = '<button type="button" class="more2" id="lmore" hidden>もっと見る</button>'
         title = "全エリアの宿"; meal = '<span class="meal" id="lmeal" hidden></span>'; cnt = ""; dat = ""
@@ -208,6 +214,7 @@ def list_section(area, base, src=None):
   <div class="fbar" id="fbar"></div>
   <button type="button" class="fsum" id="fsum" hidden><span class="fsum-l">条件</span><span id="fsum-t"></span><span class="fsum-c">変える</span></button>
   <div class="sortrow"><b id="lc">{cnt}</b><div class="seg" id="lsort" role="group" aria-label="並び替え"></div></div>
+  {card}
   <p class="lnote" id="lnote"></p>
   <p class="ppl-note" hidden></p>
   <ol class="rl" id="lrows">{rows}</ol>
