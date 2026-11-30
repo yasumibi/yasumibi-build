@@ -131,22 +131,22 @@ def rank_sets(nos):
     return gap, pen, near
 
 
-def when_block(nos):
-    rows = []
-    for (y, m) in MONTHS:
-        mins = []
-        for no in nos:
-            p = [v for i, v in enumerate(month_prices(no, y, m)) if v and datetime.date(y, m, i + 1) >= TODAY]
-            if p: mins.append(min(p))
-        if len(mins) >= 3: rows.append((y, m, statistics.median(mins), len(mins)))
-    if len(rows) < 2: return ""
-    lo, hi = min(r[2] for r in rows), max(r[2] for r in rows)
+def when_block(af):
+    """月ごとの料金：宿ごとの「その月のいちばん安い日」の中央値（年末年始は除く）。まとめの「安い月」と同じ数字（area_facts）。
+    料金を出している宿が少ない月（半年先など）は、比べに入れず、薄く出して軒数を書く（2026/12/1）"""
+    ms = (af or {}).get("months") or {}
+    rows = [(y, m, v, n, ok) for (y, m), (v, n, ok) in ms.items()]
+    full = [r for r in rows if r[4]]
+    if len(full) < 2: return ""
+    lo, hi = min(r[2] for r in full), max(r[2] for r in full)
     bars = ""
-    for y, m, v, n in rows:
-        w = 30 + 70 * (v - lo) / (hi - lo) if hi > lo else 60
-        cls = " lo" if v == lo else (" hi" if v == hi else "")
-        bars += f'<li class="w{cls}"><span class="wm">{m}月</span><span class="wb"><i style="width:{w:.0f}%"></i></span><b>{yen(v)}</b></li>'
-    best = min(rows, key=lambda r: r[2]); worst = max(rows, key=lambda r: r[2])
+    for y, m, v, n, ok in rows:
+        # 比べに入れない月は棒を出さない（短い棒＝安い、と見えないように）
+        w = (max(8, min(100, 30 + 70 * (v - lo) / (hi - lo))) if hi > lo else 60) if ok else 0
+        cls = (" lo" if v == lo else (" hi" if v == hi else "")) if ok else " few"
+        bars += (f'<li class="w{cls}"><span class="wm">{m}月</span><span class="wb"><i style="width:{w:.0f}%"></i></span><b>{yen(v)}</b>'
+                 + ("" if ok else f'<small class="wf">料金が出ている宿が少ない月（{n}/{af.get("n", n)}軒）</small>') + "</li>")
+    best = min(full, key=lambda r: r[2]); worst = max(full, key=lambda r: r[2])
     return f"""<section class="rsec when" aria-labelledby="when-h">
   <h2 id="when-h">月ごとの料金</h2>
   <p class="rlead">いちばん安いのは<b>{best[1]}月</b>。{('いちばん高い' + str(worst[1]) + '月とは、1泊' + format(round(worst[2] - best[2]), ',') + '円の差。') if worst[2] > best[2] else ''}</p>
@@ -253,7 +253,7 @@ for a in AREAS:
                f'<div><dt>1万円以上変わる宿</dt><dd>{_g["cnt"]}<small>／{_g["n"]}軒</small></dd></div>'
                + (f'<div><dt>安い時期</dt><dd>{_lo}</dd></div>' if _lo else "")
                + f'</dl><p class="ag-c">条件：2名1室・{plan_l(a["key"])}の、その日いちばん安いプラン／★4.3以上の宿だけ／毎日更新</p></div>')
-    body = _ag + _sum + L.list_section(a["key"], base)
+    body = _ag + _sum + L.list_section(a["key"], base, ym=L.pick_ym(_af.get("lows")))
     _tp = pages_for_area(a["key"])   # このエリアのタグ×エリアのページへのリンク（検索で入りやすいページに、サイトの中から道をつくる）
     if _tp:
         body += (f'<section class="rsec tg-sec" aria-labelledby="tgh"><h2 id="tgh">{esc(nm)}を、こだわりで探す</h2><ul class="tg-ar">'
@@ -270,7 +270,7 @@ for a in AREAS:
     gap = pen = near = []
     if len(nos) >= 5:
         gap, pen, near = rank_sets(nos)
-        body += when_block(nos)
+        body += when_block(_af)
         body += ranking_block("gap", "土曜から神日にずらすと安い宿", "土曜泊の平均料金と、神日の料金の差が大きい順。", gap, F_GAP, base, quip=Q_GAP)
         body += ranking_block("pen", "土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木泊の料金の差が小さい順。", pen, F_PEN, base, quip=Q_PEN)
         body += ranking_block("cospa", "口コミ★4.5以上で、神日の料金が安い宿", "口コミ★4.5以上の宿を、神日の料金が安い順。", cospa(nos), F_COSPA, base, quip=Q_COSPA)

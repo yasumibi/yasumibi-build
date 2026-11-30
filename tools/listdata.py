@@ -115,10 +115,20 @@ def credits_html(keys):
 def meal_ja(key): return "朝食付き" if is_b(key) else "2食付き"
 
 
-def data(area=None):
-    """list.js に渡すデータ。area を渡すとそのエリアの宿だけ。"""
+def pick_ym(lows):
+    """エリアの一覧を最初に開く月（2026/12/1）。いつもの月（約75日先）がそのエリアの「安い月」に入っていればそのまま。
+    入っていなければ、安い月のうち、いちばん早い月（その月の終わりが今日から14日より先）。安い月が無ければ、いつもの月"""
+    if not lows or DEFAULT_YM[1] in lows: return DEF_KEY
+    cut = TODAY + datetime.timedelta(days=14)
+    for x in MONTHS_L:
+        if x["m"] in lows and datetime.date(x["y"], x["m"], x["days"]) >= cut: return f"{x['y']}-{x['m']:02d}"
+    return DEF_KEY
+
+
+def data(area=None, ym=None):
+    """list.js に渡すデータ。area を渡すとそのエリアの宿だけ。ym＝最初に開く月（なければ、いつもの月）"""
     hs = [h for h in HOTELS_L if area is None or h["area"] == area]
-    return dict(months=MONTHS_L, def_ym=DEF_KEY, aff=AFF,
+    return dict(months=MONTHS_L, def_ym=ym or DEF_KEY, aff=AFF,
                 camp=dict(bookEnd=CARD_CAMP["book_end"], outLast=CARD_CAMP["out_last"]),
                 areas={a["key"]: a["name"] for a in LIVE}, regions={a["key"]: a["region"] for a in LIVE},
                 b=[a["key"] for a in LIVE if is_b(a["key"])], tags=TAG_JA, hotels=hs)
@@ -161,15 +171,16 @@ def link(no, y, m, d, n=1):
     return f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={q}&m={q}"
 
 
-def first_rows(area, base):
+def first_rows(area, base, ym=None):
     """最初に開く月・こだわらない・安い順。過ぎた日は除く。"""
-    mm = next(x for x in MONTHS_L if f"{x['y']}-{x['m']:02d}" == DEF_KEY)
+    KEY = ym or DEF_KEY
+    mm = next(x for x in MONTHS_L if f"{x['y']}-{x['m']:02d}" == KEY)
     y, m = mm["y"], mm["m"]
     past = mm["days"] if (y, m) < (TODAY.year, TODAY.month) else (TODAY.day - 1 if (y, m) == (TODAY.year, TODAY.month) else 0)
     rows = []
     for h in HOTELS_L:
         if area and h["area"] != area: continue
-        p = [0 if i < past else v for i, v in enumerate(h["p"][DEF_KEY])]
+        p = [0 if i < past else v for i, v in enumerate(h["p"][KEY])]
         vs = [v for v in p if v]
         if not vs: continue
         v = min(vs); days = [i + 1 for i, x in enumerate(p) if x == v]
@@ -187,16 +198,16 @@ def first_rows(area, base):
     return "".join(out), len(rows)
 
 
-def list_section(area, base, src=None):
+def list_section(area, base, src=None, ym=None):
     """一覧（絞り込みのチップ＋宿の一覧）。area があればそのエリアのデータをページに埋める。なければ src（JSON）を読む＝検索のページ。"""
     AJ = {a["key"]: a["name"] for a in LIVE}
     if area:
-        rows, n = first_rows(area, base)
+        rows, n = first_rows(area, base, ym)
         more = f'<button type="button" class="more2" id="lmore"{"" if n > FIRST else " hidden"}>もっと見る（あと{n - FIRST}軒）</button>'
         title = f'{esc(AJ[area])}の宿'
         meal = f'<span class="meal" id="lmeal">{meal_ja(area)}</span>'
         cnt = f"{n}軒"
-        dat = f'<script type="application/json" id="list-data">{json.dumps(data(area), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
+        dat = f'<script type="application/json" id="list-data">{json.dumps(data(area, ym), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
         attrs = f'data-area="{area}"'
         # 楽天カードを持っていない人にだけ、並び替えの下に1行（2026/12/1 決定：案B）。持っている人には出さない
         # 先に html に yb-have を付けてから出すので、持っている人で一瞬出て消える（ずれる）ことはない

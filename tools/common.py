@@ -492,7 +492,14 @@ def area_facts(area, nos):
             if not nyd(d): mm.setdefault((d.year, d.month), []).append(v)
         for k, vs in mm.items():
             if len(vs) >= 7: mon.setdefault(k, []).append(min(vs))
-    mon = {k: _st.median(v) for k, v in mon.items() if len(v) >= max(2, min(3, len(byh)))}
+    # 半年先の月は、料金を出している宿がまだ少ない（城崎の5月は25軒中11軒）。一部の宿だけで「安い月」にならないよう、
+    # 料金の出ている宿が8割以上の月だけで比べる。3か月そろわないときは6割まで下げる（2026/12/1）
+    _m0 = {k: v for k, v in mon.items() if len(v) >= max(2, min(3, len(byh)))}
+    for _thr in (0.8, 0.6):
+        mon = {k: _st.median(v) for k, v in _m0.items() if len(v) >= _thr * len(byh)}
+        if len(mon) >= 3: break
+    # 「月ごとの料金」の棒グラフも同じ数字を使う（まとめと食い違わないように）。(中央値, 料金の出ている宿の数, 比べに入れるか)
+    f["months"] = {k: (_st.median(v), len(v), k in mon) for k, v in sorted(_m0.items())}
     if len(mon) >= 3:
         order = sorted(mon, key=lambda k: (mon[k], k))
         lo, hi = order[0], order[-1]
