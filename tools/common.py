@@ -335,9 +335,14 @@ def img_v(name):
     return _IMGV[name]
 
 
-def cover_img(base, img, alt=""):
-    """エリアページ・特集のいちばん上の写真（いちばん大きく見える要素＝LCP）。軽い WebP（640・960px）を出し分けて、先に読み込む。2026/11/16"""
+def cover_img(base, img, alt="", wide=False):
+    """エリアページ・特集のいちばん上の写真（いちばん大きく見える要素＝LCP）。軽い WebP（640・960px）を出し分けて、先に読み込む。2026/11/16
+    wide=True：エリアページの細い写真（3:1）。3:1に切った WebP（-w640・-w960）を使う。見た目は同じ（2026/11/30）"""
     stem = img.rsplit(".", 1)[0]
+    if wide and all(os.path.exists(f"{OUT}/assets/img/{stem}-w{x}.webp") for x in (640, 960)):
+        ss = ", ".join(f"{base}assets/img/{stem}-w{x}.webp?v={img_v(f'{stem}-w{x}.webp')} {x}w" for x in (640, 960))
+        return (f'<img src="{base}assets/img/{stem}-w960.webp?v={img_v(stem + "-w960.webp")}" srcset="{ss}" sizes="(min-width: 760px) 728px, calc(100vw - 32px)" '
+                f'alt="{html.escape(alt, quote=True)}" width="960" height="320" fetchpriority="high" decoding="async">')
     w = [x for x in (640, 960) if os.path.exists(f"{OUT}/assets/img/{stem}-{x}.webp")]
     if len(w) == 2:
         ss = ", ".join(f"{base}assets/img/{stem}-{x}.webp?v={img_v(f'{stem}-{x}.webp')} {x}w" for x in w)

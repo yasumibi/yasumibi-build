@@ -10,6 +10,11 @@ from PIL import Image
 
 SIZES = (480, 640, 960)   # 960 はエリアページ・特集のいちばん上の写真用（2026/11/16。スマホの高精細画面で全幅）
 QUALITY = 84
+# 3:1 に切った WebP を作るのは、エリアページの写真（listdata.py の AREA_IMG）だけ
+import re as _re
+_LD = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "listdata.py"), encoding="utf-8").read()
+_m = _re.search(r"AREA_IMG = \{(.*?)\}", _LD, _re.S)
+WIDE = set(_re.findall(r'"([^"]+)\.jpg"', _m.group(1))) if _m else set()
 
 
 def make(src):
@@ -22,6 +27,21 @@ def make(src):
             icc = im.info.get("icc_profile"); im = im.convert("RGB")
         r = im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
         r.save(dst, "WEBP", quality=QUALITY, method=6, **({"icc_profile": icc} if icc else {}))
+        made += 1
+    # エリアページの細い写真（横3：縦1で表示）用に、真ん中を3:1で切った WebP も作る（-w640・-w960）。
+    # 表示は object-fit: cover の真ん中なので、見た目は同じで、ファイルは約1/3になる（2026/11/30 計測で LCP の写真が重かった）
+    for w in ((640, 960) if os.path.basename(stem) in WIDE else ()):
+        dst = f"{stem}-w{w}.webp"
+        if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src): continue
+        if im is None:
+            im = Image.open(src); im.load()
+            icc = im.info.get("icc_profile"); im = im.convert("RGB")
+        ch = round(im.width / 3)
+        if ch > im.height: continue
+        top = (im.height - ch) // 2
+        c = im.crop((0, top, im.width, top + ch))
+        c = c if c.width <= w else c.resize((w, round(w / 3)), Image.LANCZOS)
+        c.save(dst, "WEBP", quality=QUALITY, method=6, **({"icc_profile": icc} if icc else {}))
         made += 1
     return made
 
