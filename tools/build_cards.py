@@ -73,7 +73,7 @@ EXAMPLE = _example()
 rakuten = f"""<article class="cd main" id="rakuten">
   <p class="role">楽天トラベルの予約に</p>
   <div class="cd-hd">
-    <a class="cd-face" href="{RK_IMG[1]}" target="_blank" rel="nofollow sponsored noopener"><img src="{RK_IMG[0]}" alt="楽天カードの券面" width="200" height="200" loading="lazy"></a>
+    <a class="cd-face" href="{RK_IMG[1]}" target="_blank" rel="nofollow sponsored noopener"><img src="{RK_IMG[0]}" alt="楽天カードの券面" width="200" height="200" loading="lazy" onerror="this.outerHTML='<span class=cd-noimg>'+this.alt.replace('の券面','')+'</span>'"></a>
     <div><h2>楽天カード</h2><p class="cd-lead">はじめての方は、入会と3回の利用で<b class="big">{CARD_BONUS:,}円分</b>のポイント。</p></div>
   </div>
   {spec([("年会費", "永年無料"), ("入会特典", "5,000ポイント<small>うち3,000は期間限定（3回以上の利用などが条件）</small>"),
@@ -101,7 +101,7 @@ nl = f"""<article class="cd" id="nl">
 epos = f"""<article class="cd" id="epos">
   <p class="role">海外旅行の保険に</p>
   <div class="cd-hd">
-    <a class="cd-face" href="{esc(EPOS_FACE[0])}" target="_blank" rel="nofollow sponsored noopener"><img src="{esc(EPOS_FACE[1])}" alt="エポスカードの券面" class="tall" width="745" height="1180" loading="lazy"></a><img src="{esc(EPOS_FACE[2])}" width="1" height="1" alt="" style="position:absolute;width:1px;height:1px;border:0">
+    <a class="cd-face" href="{esc(EPOS_FACE[0])}" target="_blank" rel="nofollow sponsored noopener"><img src="{esc(EPOS_FACE[1])}" alt="エポスカードの券面" class="tall" width="745" height="1180" loading="lazy" onerror="this.outerHTML='<span class=cd-noimg>'+this.alt.replace('の券面','')+'</span>'"></a><img src="{esc(EPOS_FACE[2])}" width="1" height="1" alt="" style="position:absolute;width:1px;height:1px;border:0">
     <div><h2>エポスカード</h2><p class="cd-lead">空港までの電車・バス代などをこのカードで払うと、海外旅行の保険が付きます。</p></div>
   </div>
   {spec([("年会費", "入会金・年会費とも永年無料"), ("海外旅行傷害保険", "傷害死亡・後遺傷害 最高3,000万円（利用付帯）"),

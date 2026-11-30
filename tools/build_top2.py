@@ -13,7 +13,7 @@ AFF = "589faade.b97f81b7.589faadf.010fa421"
 
 # slug/name map shared with build_hotel
 from common import SLUG
-from common import CARD_CAMP, card_extra
+from common import CARD_CAMP, card_extra, CARD_AFF
 import listdata as L
 
 
@@ -110,7 +110,7 @@ def _pcard(h, i, m, v, days, gap):
     dl = "・".join(_lab(m, d) for d in days[:3]) + (f"など{len(days)}日" if len(days) > 3 else "")
     body = (f'<div class="pr"><span class="tg">神日</span><span class="d">{dl}</span><span class="v">¥{v:,}</span></div>'
             + (f'<div class="gap">土曜泊の平均より <b>{gap:,}円安い</b></div>' if gap
-               else f'<div class="pt">楽天カードなら +{card_extra(v, datetime.date(m["y"], m["m"], days[0])):,}円分</div>'))
+               else f'<div class="pt cpt">楽天カードなら +{card_extra(v, datetime.date(m["y"], m["m"], days[0])):,}円分</div>'))
     return (f'<li class="rc"><a class="ph" href="../hotels/{h["slug"]}/" tabindex="-1" aria-hidden="true"><img src="{h["thumb"]}" alt="" loading="lazy" width="300" height="200"></a>'
             f'<div class="inf"><span class="rk">{i + 1}</span><a class="nm" href="../hotels/{h["slug"]}/">{h["name"]}</a>'
             f'<span class="meta">{esc(place_of(h))}｜★{h["avg"]:.2f}<i class="mb">{"朝食付き" if is_b(h["area"]) else "2食付き"}</i></span>{body}</div>'
@@ -274,6 +274,7 @@ page = f"""<!doctype html>
   <section class="pick" aria-labelledby="pk1">
     <div class="rhd"><h2 id="pk1"><span class="pkl" id="pk-lane">食事付きの宿</span><span id="pk-m" class="pkm">{pk_m}</span>いちばん安い<span class="kw">神日</span></h2><span class="pkr"><span class="prt">PR</span><b class="top5">TOP5</b></span></div>
     {pk_tabs}
+    <p class="rcard" data-place="rank_card">はじめて楽天カードを作ると <b>+5,000円分</b>のポイント<small>（入会特典・条件あり）</small><a href="{CARD_AFF}" target="_blank" rel="nofollow sponsored noopener">くわしく<span aria-hidden="true">›</span></a></p>
     <ol class="rlist" id="p-cheap">{pk_cheap}</ol>
   </section>
   <section class="fstrip" aria-labelledby="fsh">
