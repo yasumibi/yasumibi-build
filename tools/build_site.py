@@ -335,8 +335,15 @@ prose = {
 <p>紹介料の有無によって、掲載する宿の選び方や料金の表示を変えることはありません。料金はすべて楽天トラベルの公開データをそのまま掲載しています。</p>
 """),
 }
+# 説明文（検索結果に出る文。2026/11/30 外部点検の指摘で「YASUMIBI ◯◯」だけだったのを直した）
+PROSE_D = {
+    "about": "YASUMIBI（ヤスミビ）は、楽天トラベルの口コミ★4.3以上・口コミ50件以上・1泊2食付き（街のエリアは朝食付き）の宿だけを載せ、毎日の料金から、いちばん安い日（神日）を出すサイトです。掲載の基準、料金の調べ方、運営者情報。",
+    "privacy": "YASUMIBIのプライバシーポリシー。アクセス解析（Google アナリティクス・Cloudflare Web Analytics）、お気に入りの保存、アフィリエイト、掲載情報の扱いについて。",
+    "disclosure": "YASUMIBIの広告の掲載について。楽天アフィリエイトなどのアフィリエイト広告を掲載していること、紹介料の有無で宿の選び方や料金の表示を変えないことを説明します。",
+}
 for slug, (t, pg, bodyhtml) in prose.items():
-    page = HEAD.format(ver=VER, canon=f"{slug}/", title=f"{t}｜YASUMIBI 神日カレンダー", desc=f"YASUMIBI {t}", base="../", bodycls="", og=og_meta(f"{t}｜YASUMIBI", f"YASUMIBI {t}", f"{slug}/")) + runhead("../", pg) + f'<article class="prose">{bodyhtml}</article>\n</div>\n' + footer("../") + "</body></html>\n"
+    _d = PROSE_D.get(slug, f"YASUMIBI {t}")
+    page = HEAD.format(ver=VER, canon=f"{slug}/", title=f"{t}｜YASUMIBI 神日カレンダー", desc=_d, base="../", bodycls="", og=og_meta(f"{t}｜YASUMIBI", _d, f"{slug}/")) + runhead("../", pg) + f'<article class="prose">{bodyhtml}</article>\n</div>\n' + footer("../") + "</body></html>\n"
     write(f"{OUT}/{slug}/index.html", page)
 
 write(f"{OUT}/robots.txt", "User-agent: *\nAllow: /\nSitemap: https://yasumibi.com/sitemap.xml\n")

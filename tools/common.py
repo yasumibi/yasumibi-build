@@ -1,5 +1,5 @@
 """YASUMIBI 共通パーツ（全ページ同じヘッダー・PR表示・タブ・フッター・OG）。"""
-import json, os, calendar
+import json, os, calendar, html
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # このリポジトリ
 OUT = os.environ.get("YB_OUT", os.path.join(os.path.dirname(ROOT), "yasumibi-site"))  # 公開用リポジトリ（隣に置く）
@@ -335,15 +335,15 @@ def img_v(name):
     return _IMGV[name]
 
 
-def cover_img(base, img):
+def cover_img(base, img, alt=""):
     """エリアページ・特集のいちばん上の写真（いちばん大きく見える要素＝LCP）。軽い WebP（640・960px）を出し分けて、先に読み込む。2026/11/16"""
     stem = img.rsplit(".", 1)[0]
     w = [x for x in (640, 960) if os.path.exists(f"{OUT}/assets/img/{stem}-{x}.webp")]
     if len(w) == 2:
         ss = ", ".join(f"{base}assets/img/{stem}-{x}.webp?v={img_v(f'{stem}-{x}.webp')} {x}w" for x in w)
         return (f'<img src="{base}assets/img/{stem}-960.webp?v={img_v(stem + "-960.webp")}" srcset="{ss}" sizes="(min-width: 760px) 720px, 100vw" '
-                f'alt="" width="960" height="540" fetchpriority="high" decoding="async">')
-    return f'<img src="{base}assets/img/{img}?v={img_v(img)}" alt="" width="960" height="540" fetchpriority="high">'
+                f'alt="{html.escape(alt, quote=True)}" width="960" height="540" fetchpriority="high" decoding="async">')
+    return f'<img src="{base}assets/img/{img}?v={img_v(img)}" alt="{html.escape(alt, quote=True)}" width="960" height="540" fetchpriority="high">'
 
 
 def tile_img(base, img, sizes, attrs=""):

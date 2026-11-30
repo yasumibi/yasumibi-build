@@ -48,7 +48,11 @@ for h in hotels: CNT[h["area"]] = CNT.get(h["area"], 0) + 1
 LIVE = [a for a in AREAS if CNT.get(a["key"])]       # 宿が1軒以上あるエリアだけ出す
 _big = [a["name"] for a in sorted(LIVE, key=lambda a: -CNT[a["key"]])][:5]
 TOP_T = "YASUMIBI｜★4.3以上の宿が、いちばん安い日（神日）がわかる｜神日カレンダー"
-TOP_D = (f"{'・'.join(_big)}など{len(LIVE)}エリア、口コミ★4.3以上の宿{sum(CNT[a['key']] for a in LIVE)}軒（温泉宿は2食付き、街の宿は朝食付き）の料金を毎日全日調べて、"
+# 掲載軒数は /areas/ と同じ数え方（料金がまだ1日も出ていない宿も、掲載している宿として数える）2026/11/30
+from common import HOTELS as _HS
+_LK = {a["key"] for a in LIVE}
+N_LISTED = sum(1 for h in _HS if str(h["no"]) in INFO and h["area"] in _LK)
+TOP_D = (f"{'・'.join(_big)}など{len(LIVE)}エリア、口コミ★4.3以上の宿{N_LISTED:,}軒（温泉宿は2食付き、街の宿は朝食付き）の料金を毎日全日調べて、"
          "いちばん安く泊まれる日（神日）を表示。安い日に、休みを合わせる。")
 DATA = dict(months=months, asof=ASOF, aff=AFF, hotels=hotels, areas={a["key"]: a["name"] for a in LIVE},
             camp=dict(bookEnd=CARD_CAMP["book_end"], outLast=CARD_CAMP["out_last"]))
@@ -221,7 +225,7 @@ page = f"""<!doctype html>
   {hero_html}
   <div class="gin">
     <div class="hcopy">
-    <div class="shift"><div class="o"><small>これまで</small>休みの日に、安い宿を探す。</div><h1 class="n"><small>これから</small><b>安い日に、休みを合わせる。</b></h1></div>
+    <div class="shift"><div class="o"><small>これまで</small>休みの日に、安い宿を探す。</div><div class="n"><small>これから</small><h1><b>安い日に、休みを合わせる。</b></h1></div></div>
     <p class="lead">★4.3以上の宿だけを、毎日の料金で比較。月ごとの、いちばん安い日（神日）がわかります。</p>
     <p class="kexp"><span class="star"><i aria-hidden="true">★</i>口コミ4.3以上の宿だけ</span><span class="kd"><b>神日</b>＝その月いちばん安い日</span></p>
     </div>

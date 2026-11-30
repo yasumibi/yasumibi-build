@@ -165,7 +165,7 @@ def cover(key, base):
     if not img: return ""
     c = CREDITS.get(img)
     cr = f'<span class="cv-cr">写真：{esc(c["artist"] or "Wikimedia Commons")}（{esc(c["license"])}・Wikimedia Commons{"・" + esc(c["edit"]) if c.get("edit") else ""}）</span>' if c else ""
-    return f'<figure class="cv sm">{cover_img(base, img)}{cr}</figure>'   # 写真は細く（答えを最初の1画面に。2026/11/20 案3）
+    return f'<figure class="cv sm">{cover_img(base, img, f"{AREA_JA.get(key, key)}の風景")}{cr}</figure>'   # 写真は細く（答えを最初の1画面に。2026/11/20 案3）
 
 
 def page(path, title, desc, crumb, h1, lead, body, base, cv="", js="", cur="features"):

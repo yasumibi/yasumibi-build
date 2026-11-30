@@ -71,7 +71,7 @@ def rk_link(no, d, n=1):
     return f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={q}&m={q}"
 
 
-def fc_media(no, info):
+def fc_media(no, info, nm=""):
     """特集の宿カードの写真：宿＋客室の2枚（客室の写真がなければ宿の1枚）"""
     # 宿の写真は一覧用の幅300pxを使う。楽天の大きい写真（share/HOTEL）は2,000〜3,000px・数MBあり、スマホでは数秒たっても出ない（2026/11/19 実測）
     main = info.get("thumb") or info.get("img") or ""; rm = room_img(no)
@@ -79,8 +79,8 @@ def fc_media(no, info):
     fb = ""
     # 2枚目が読めなければ1枚の形にする
     rerr = ' onerror="this.closest(\'.fph\').classList.add(\'one\');this.parentNode.remove()"'
-    room = (f'<figure><img src="{esc(rm)}" alt="" loading="lazy" decoding="async"{rerr}></figure>' if rm else "")   # 2枚目は客室とは限らない（ロビー・風呂のこともある）ので、ラベルは付けない
-    return f'<div class="fph{"" if rm else " one"}"><img src="{esc(main)}" alt="" loading="lazy" decoding="async"{fb}>{room}</div>'
+    room = (f'<figure><img src="{esc(rm)}" alt="{esc(nm + "の館内" if nm else "")}" loading="lazy" decoding="async"{rerr}></figure>' if rm else "")   # 2枚目は客室とは限らない（ロビー・風呂のこともある）ので、ラベルは付けない
+    return f'<div class="fph{"" if rm else " one"}"><img src="{esc(main)}" alt="{esc(nm)}" loading="lazy" decoding="async"{fb}>{room}</div>'
 
 
 def fc_osu(no):
@@ -95,7 +95,7 @@ def item(i, no, big, small, sub, d, n=1):
     hp = f"../../hotels/{h['slug']}/" if h["slug"] in built else None
     name = f'<a class="rn" href="{hp}">{esc(h["name"])}</a>' if hp else f'<span class="rn">{esc(h["name"])}</span>'
     return f"""<li class="ri fc">
-  {fc_media(no, info)}
+  {fc_media(no, info, h["name"])}
   <span class="rk">{i}</span>
   <div class="rb">
     {name}<span class="rm">{esc(h.get('loc',''))}｜★{h.get('avg',0):.2f}（{h.get('cnt',0):,}件）</span>
@@ -126,11 +126,11 @@ def bars(rows, fmt=yen):
     return f'<ul class="wl">{out}</ul>'
 
 
-def cover(img):
+def cover(img, alt=""):
     if not img or not os.path.exists(f"{OUT}/assets/img/{img}"): return ""
     c = CREDITS.get(img)
     cr = f'<span class="cv-cr">写真：{esc(c["artist"] or "Wikimedia Commons")}（{esc(c["license"])}・Wikimedia Commons{"・" + esc(c["edit"]) if c.get("edit") else ""}）</span>' if c else ""
-    return f'<figure class="cv">{cover_img("../../", img)}{cr}</figure>'
+    return f'<figure class="cv">{cover_img("../../", img, alt)}{cr}</figure>'
 
 
 def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=None, title=None, desc=None, robots="index,follow"):
@@ -162,7 +162,7 @@ def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=
 {site_header(base, "features")}
 <main class="gin ok rkp sp">
   <nav class="crumb" aria-label="現在地">{crumb}</nav>
-  {cover(img)}
+  {cover(img, "" if "全国" in place else f"{place}の風景")}
   <header class="ok-hd"><p class="sp-eb">特集｜{esc(eyebrow)}</p><h1>{esc(h1)}</h1>{lines(lead, "ld")}</header>
   {body}
   <a class="c-apply" href="{base}{place_href}">{esc(place)}のほかのランキングを見る</a>
@@ -837,7 +837,7 @@ def rare_items(rows):
         chips = "".join(f"<i>{lab(d)}</i>" for d, _ in ns[:4])
         more = f"<em>など{len(ns)}日</em>" if len(ns) > 4 else ""
         out.append(f"""<li class="ri rare fc">
-  {fc_media(no, info)}
+  {fc_media(no, info, h["name"])}
   <span class="rk">{i + 1}</span>
   <div class="rb">
     {name}<span class="rm">{esc(h.get('loc',''))}｜★{h.get('avg',0):.2f}（{h.get('cnt',0):,}件）</span>

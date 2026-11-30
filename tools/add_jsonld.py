@@ -2,6 +2,7 @@
 
 ・BreadcrumbList：ページのパンくず（nav.crumb）から作る。検索結果に「ホーム › 熱海 › 宿名」のように出やすくなる
 ・ItemList     ：宿の一覧（ol.rl の宿名リンク）があるページだけ。上位50軒まで
+・Hotel        ：宿ページだけ。宿名・URL・写真・場所（緯度経度）・エリア。★・料金は入れない（2026/11/30 外部点検の指摘④）
 ・WebSite＋Organization：トップだけ。同じ名前の歌手と区別してもらうため、別名とSNS（sameAs）を入れる（2026/11/23）
 ・見た目は変わらない。何度動かしても同じ結果（前に入れたものは入れ替える）
 ・宿の★（楽天の口コミ）は入れない（Googleの決まりで、よそのサイトの評価は構造化データに使えないため）
@@ -79,6 +80,32 @@ def itemlist(page, url):
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "url": u} for i, (n, u) in enumerate(items)]}
 
 
+try:
+    _INFO = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "hotel_info_20261021.json")))["hotels"]
+except Exception:
+    _INFO = {}
+
+
+def hotel_ld(page, url, crumb):
+    """宿ページ：Hotel。楽天の口コミ（★）はよそのサイトの評価なので入れない。料金も日で変わるので入れない"""
+    m = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    if not m: return None
+    d = {"@context": "https://schema.org", "@type": "Hotel", "name": text(m.group(1)), "url": url}
+    im = re.search(r'<img [^>]*fetchpriority="high"[^>]*>', page)
+    if im:
+        src = re.search(r'\bsrc="([^"]+)"', im.group(0)); hi = re.search(r'data-hi="([^"]+)"', im.group(0))
+        u = html.unescape((hi or src).group(1)) if (hi or src) else ""
+        if u.startswith("http"): d["image"] = u
+    no = re.search(r'"no":(\d+)', page)
+    inf = _INFO.get(no.group(1), {}) if no else {}
+    if inf.get("lat") and inf.get("lng"):
+        d["geo"] = {"@type": "GeoCoordinates", "latitude": inf["lat"], "longitude": inf["lng"]}
+    if crumb and len(crumb["itemListElement"]) >= 3:   # ホーム › エリア › ◯◯ › 宿
+        a = crumb["itemListElement"][-2]
+        d["containedInPlace"] = {"@type": "Place", "name": a["name"], "url": a["item"]}
+    return d
+
+
 SITE_ID = SITE + "#website"
 ORG_ID = SITE + "#organization"
 SITE_LD = {"@context": "https://schema.org", "@graph": [
@@ -92,7 +119,7 @@ SITE_LD = {"@context": "https://schema.org", "@graph": [
 
 
 def main():
-    n = nb = ni = 0
+    n = nb = ni = nh = 0
     for root, dirs, files in os.walk(OUT):
         dirs[:] = [d for d in dirs if d not in (".git", "assets")]
         for f in files:
@@ -103,7 +130,11 @@ def main():
             s = open(p, encoding="utf-8").read()
             if 'name="robots" content="noindex' in s: continue
             s0 = OLD.sub("", s)
-            blocks = [b for b in (crumbs(s0, url), itemlist(s0, url)) if b]
+            cb = crumbs(s0, url)
+            blocks = [b for b in (cb, itemlist(s0, url)) if b]
+            if rel.startswith("hotels/") and rel.count("/") == 1:
+                hl = hotel_ld(s0, url, cb)
+                if hl: blocks.append(hl); nh += 1
             if url == SITE: blocks.insert(0, SITE_LD)   # トップ：サイト名・運営・SNS
             if not blocks:
                 s0 = crumb_list(s0, url)
@@ -115,7 +146,7 @@ def main():
             s1 = crumb_list(s0.replace("</head>", f"{MARK_S}{js}{MARK_E}\n</head>", 1), url)
             if s1 != s: open(p, "w", encoding="utf-8").write(s1)
             n += 1
-    print(f"構造化データ：{n}ページ（パンくず {nb}・宿の一覧 {ni}）")
+    print(f"構造化データ：{n}ページ（パンくず {nb}・宿の一覧 {ni}・宿 {nh}）")
 
 
 if __name__ == "__main__":
