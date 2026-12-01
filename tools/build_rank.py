@@ -211,7 +211,9 @@ AREA_ROWS = []   # エリア一覧（/areas/）用
 by_area = {}
 for h in H.values(): by_area.setdefault(h["area"], []).append(h["no"])
 LJS = lambda base: f'<script src="{base}assets/list.js?v={ver("list.js")}" defer></script>\n'
+_KY0, _KM0 = KY, KM
 for a in AREAS:
+    KY, KM = _KY0, _KM0
     nos = by_area.get(a["key"])
     if not nos or a["key"] not in L.AREA_MIN: continue      # 宿が1軒もないエリアは作らない
     base = "../../"
@@ -253,7 +255,10 @@ for a in AREAS:
                f'<div><dt>1万円以上変わる宿</dt><dd>{_g["cnt"]}<small>／{_g["n"]}軒</small></dd></div>'
                + (f'<div><dt>安い時期</dt><dd>{_lo}</dd></div>' if _lo else "")
                + f'</dl><p class="ag-c">条件：2名1室・{plan_l(a["key"])}の、その日いちばん安いプラン／★4.3以上の宿だけ／毎日更新</p></div>')
-    body = _ag + _sum + L.list_section(a["key"], base, ym=L.pick_ym(_af.get("lows")))
+    _ym = L.pick_ym(_af.get("lows"))
+    body = _ag + _sum + L.list_section(a["key"], base, ym=_ym)
+    # 下のランキングも、一覧と同じ月の料金で比べる（2026/12/1。一覧はエリアの安い月で開くため）
+    KY, KM = int(_ym[:4]), int(_ym[5:7])
     _tp = pages_for_area(a["key"])   # このエリアのタグ×エリアのページへのリンク（検索で入りやすいページに、サイトの中から道をつくる）
     if _tp:
         body += (f'<section class="rsec tg-sec" aria-labelledby="tgh"><h2 id="tgh">{esc(nm)}を、こだわりで探す</h2><ul class="tg-ar">'
@@ -271,10 +276,17 @@ for a in AREAS:
     if len(nos) >= 5:
         gap, pen, near = rank_sets(nos)
         body += when_block(_af)
-        body += ranking_block("gap", "土曜から神日にずらすと安い宿", "土曜泊の平均料金と、神日の料金の差が大きい順。", gap, F_GAP, base, quip=Q_GAP)
-        body += ranking_block("pen", "土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木泊の料金の差が小さい順。", pen, F_PEN, base, quip=Q_PEN)
-        body += ranking_block("cospa", "口コミ★4.5以上で、神日の料金が安い宿", "口コミ★4.5以上の宿を、神日の料金が安い順。", cospa(nos), F_COSPA, base, quip=Q_COSPA)
-        body += ranking_block("near", "日程を問わず、料金が安定している宿", "神日に近い料金の日が多い順。", near, F_NEAR, base, quip=Q_NEAR)
+        # ランキング4つは、タブで1つずつ見せる（2026/12/1。縦に4つ並べるとスマホで約2,500px。中身はページに残すので検索にも残る）
+        _tabs = [("gap", "ずらすと安い", ranking_block("gap", "土曜から神日にずらすと安い宿", "土曜泊の平均料金と、神日の料金の差が大きい順。", gap, F_GAP, base, quip=Q_GAP)),
+                 ("pen", "土曜も安い", ranking_block("pen", "土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木泊の料金の差が小さい順。", pen, F_PEN, base, quip=Q_PEN)),
+                 ("cospa", "★4.5で安い", ranking_block("cospa", "口コミ★4.5以上で、神日の料金が安い宿", "口コミ★4.5以上の宿を、神日の料金が安い順。", cospa(nos), F_COSPA, base, quip=Q_COSPA)),
+                 ("near", "料金が安定", ranking_block("near", "日程を問わず、料金が安定している宿", "神日に近い料金の日が多い順。", near, F_NEAR, base, quip=Q_NEAR))]
+        _tabs = [(k, t, h.replace('<section class="rsec"', '<section class="rsec rk4-p"').replace("<h2 ", "<h3 ").replace("</h2>", "</h3>")) for k, t, h in _tabs if h]
+        if _tabs:
+            body += (f'<section class="rsec rk4" id="rank" aria-labelledby="rank-h"><h2 id="rank-h">{esc(nm)}の宿ランキング</h2>'
+                     f'<p class="rlead">{KM}月泊の料金で比べています。</p><div class="rk4-t" role="radiogroup" aria-label="ランキングの種類">'
+                     + "".join(f'<input type="radio" name="rk4" id="rk4-{k}"{" checked" if i == 0 else ""}><label for="rk4-{k}">{t}</label>' for i, (k, t, _) in enumerate(_tabs))
+                     + "</div>" + "".join(h for _, _, h in _tabs) + "</section>")
     # このエリアの宿をすべて（たたんだ一覧）。一覧・ランキングに出ない宿のページにも、検索エンジンがたどり着けるように（2026/11/16）
     _all = sorted((H[n] for n in nos if n in H and H[n]["slug"] in built_hotels), key=lambda h: (-h["avg"], h["name"]))
     if _all:
@@ -317,6 +329,7 @@ for a in AREAS:
 
 
 # エリア一覧 /areas/（2026/11/20 案5-B）：地方ごとの表。エリア・県・軒数・安い月・2名の最安
+KY, KM = _KY0, _KM0   # エリア一覧・全国ランキングは、いつもの月
 _b = "../"
 _by = {a["key"]: (a, n, lows) for a, n, lows in AREA_ROWS}
 _regs = [r for r in L.REGIONS if any(a["region"] == r for a, _, _ in AREA_ROWS)]
@@ -338,6 +351,7 @@ write(f"{OUT}/areas/index.html", page("areas/", f"エリアから探す｜全国
 # 全国版：2食付きの宿と朝食付きの宿で、ランキングを分ける（違う条件の宿は同じ並びに入れない）
 LANES = [dict(b=False, path="ranking/", base="../", name="2食付きの宿", other=("ranking/asa/", "朝食付きの宿")),
          dict(b=True, path="ranking/asa/", base="../../", name="朝食付きの宿", other=("ranking/", "食事付きの宿"))]
+KY, KM = _KY0, _KM0
 for L in LANES:
     allnos = [no for no in H if is_b(H[no]["area"]) == L["b"]]
     if not allnos: continue

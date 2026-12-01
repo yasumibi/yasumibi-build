@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import is_b, plan_s, plan_l, COND_PLAN, place_of
 from common import site_header, tabbar, footer, og_meta, load_area, OUT, ASOF, CARD_AFF, KY, KM, AREA_JA
 
-CHECKED = "2026年10月23日"  # 楽天カード・楽天トラベルの公式ページで条件を確認した日
+CHECKED = "2026年12月1日"  # 楽天カード・楽天トラベルの公式ページで条件を確認した日
 from common import SLUG
 from common import CARD_CAMP, CARD_BONUS, card_extra, camp_live
 WD = "日月火水木金土"

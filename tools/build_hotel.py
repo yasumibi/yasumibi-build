@@ -240,15 +240,20 @@ for meta in AREA["hotels"]:
     H["dm"] = dmi
     H["camp"] = dict(bookEnd=CARD_CAMP["book_end"], outLast=CARD_CAMP["out_last"], bonus=CARD_BONUS)
     m0 = months[dmi]
-    mn0 = min([v for v in m0["p"] if v] or [0])
+    # カレンダーは JS で描くので、先に高さを取っておく（最初の画面に上げたので、ずれ＝CLS を出さない）
+    _rows = -(-(((datetime.date(m0["y"], m0["m"], 1).weekday() + 1) % 7) + m0["days"]) // 7)
+    _calh = 26 + _rows * 58
+    # 今日以前の日は数えない（まとめ・題名の「いちばん安い日」と同じ。2026/12/1 見出しは11日・まとめは10日と食い違っていた）
+    _ok0 = lambda i: datetime.date(m0["y"], m0["m"], i + 1) > TODAY
+    mn0 = min([v for i, v in enumerate(m0["p"]) if v and _ok0(i)] or [0])
     # 最初の表示の中身を、HTMLに先に書いておく（2026/11/16。スマホではJSが動く前に一度描かれ、あとから文字が入って下がずれていた＝CLS）。
     # 中身は hotel.js の renderHero・renderBar と同じ（JSはあとで同じものを書き直す）
     _lab0 = lambda d: f'{m0["m"]}/{d}({WD[(datetime.date(m0["y"], m0["m"], d).weekday() + 1) % 7]})'
     if mn0:
-        _ds = [i + 1 for i, v in enumerate(m0["p"]) if v == mn0]
+        _ds = [i + 1 for i, v in enumerate(m0["p"]) if v == mn0 and _ok0(i)]
         k_days0 = f'{m0["m"]}月 ' + "・".join(_lab0(d) for d in _ds[:3]) + (f"など{len(_ds)}日" if len(_ds) > 3 else "") + "泊"
         k_price0 = f"¥{mn0:,}"
-        _sat = [v for i, v in enumerate(m0["p"]) if v and datetime.date(m0["y"], m0["m"], i + 1).weekday() == 5
+        _sat = [v for i, v in enumerate(m0["p"]) if v and _ok0(i) and datetime.date(m0["y"], m0["m"], i + 1).weekday() == 5
                 and not ((m0["m"] == 12 and i + 1 >= 29) or (m0["m"] == 1 and i + 1 <= 3))]
         _sa = round(sum(_sat) / len(_sat)) if _sat else 0
         _gap = _sa - mn0 if _sa > mn0 else 0
@@ -262,7 +267,7 @@ for meta in AREA["hotels"]:
     else:
         bw0 = ba0 = br0 = ""
         k_days0 = f'{m0["m"]}月は{"朝食付き" if PS == "1泊朝食" else "2食付き"}プランの空室がありません'; k_price0 = "—"; hsv0 = ""; svp0 = ""
-    kd = [i + 1 for i, v in enumerate(m0["p"]) if v == mn0]
+    kd = [i + 1 for i, v in enumerate(m0["p"]) if v == mn0 and _ok0(i)]
     # 楽パック（航空券＋宿）：飛行機で行くエリアだけ（areas.json の pack＝ANAの到着空港）。料金は出さない（2026/11/17）
     _pk = next((a.get("pack") for a in AREAS if a["key"] == meta["area"]), None)
     pack_html = ""
@@ -331,6 +336,17 @@ for meta in AREA["hotels"]:
             <button type="button" class="fav" id="fav" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg><span>お気に入り</span></button>
           </div>
         </div>
+        <section class="blk hcal-top" aria-labelledby="calh">
+        <div class="sh"><h2 id="calh">神日カレンダー</h2><span class="j">日付を押すと料金が下に出ます</span></div>
+        <div class="mtabs" role="tablist" aria-label="月">{''.join(f'<button type="button" role="tab" data-mi="{i}" aria-selected="{str(i==dmi).lower()}">{mm["m"]}月</button>' for i, mm in enumerate(months))}{'' if len(months) >= 5 else '<span class="soon">ほかの月は準備中</span>'}</div>
+        <div class="pills" role="group" aria-label="泊まる曜日">
+          <button type="button" data-wd="all" aria-pressed="true">すべて</button>
+          <button type="button" data-wd="sat" aria-pressed="false">土曜泊</button>
+          <button type="button" data-wd="wk" aria-pressed="false">日〜木泊</button>
+        </div>
+        <div class="hcal" id="hcal" style="min-height:{_calh}px"></div>
+        <div class="legend cal-lg"><span><i class="lg-min"></i>神日</span><span><i class="lg-t1"></i>+15%まで</span><span><i class="lg-t2"></i>+35%まで</span><span><i class="lg-t3"></i>それ以上</span><span><i class="lg-so"></i>満室</span></div>
+      </section>
       </div>
     </header>
 
@@ -343,17 +359,7 @@ for meta in AREA["hotels"]:
     <a class="sv-go" href="{base}rakuten-card/">楽天カードについて詳しく見る <span aria-hidden="true">→</span></a>
   </section>{pack_html}
 
-      <section class="blk" aria-labelledby="calh">
-        <div class="sh"><h2 id="calh">神日カレンダー</h2><span class="j">日付を押すと料金が下に出ます</span></div>
-        <div class="mtabs" role="tablist" aria-label="月">{''.join(f'<button type="button" role="tab" data-mi="{i}" aria-selected="{str(i==dmi).lower()}">{mm["m"]}月</button>' for i, mm in enumerate(months))}{'' if len(months) >= 5 else '<span class="soon">ほかの月は準備中</span>'}</div>
-        <div class="pills" role="group" aria-label="泊まる曜日">
-          <button type="button" data-wd="all" aria-pressed="true">すべて</button>
-          <button type="button" data-wd="sat" aria-pressed="false">土曜泊</button>
-          <button type="button" data-wd="wk" aria-pressed="false">日〜木泊</button>
-        </div>
-        <div class="hcal" id="hcal"></div>
-        <div class="legend cal-lg"><span><i class="lg-min"></i>神日</span><span><i class="lg-t1"></i>+15%まで</span><span><i class="lg-t2"></i>+35%まで</span><span><i class="lg-t3"></i>それ以上</span><span><i class="lg-so"></i>満室</span></div>
-      </section>
+
 
       <section class="blk" aria-labelledby="prh">
         <div class="sh"><h2 id="prh">近くの宿の安い日</h2><span class="j">{H['area']}・同じ価格帯の宿（{KY}年{KM}月）</span></div>

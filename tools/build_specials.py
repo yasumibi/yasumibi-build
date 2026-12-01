@@ -444,8 +444,15 @@ def med_by_month(nos):
         # 料金を取れている日が少ない月（先の月は数日おきにしか取らない）は、宿ごとの最安が高めに出るので数えない
         mins = [month_min(no, y, m)[0] for no in nos if sum(1 for d, _ in nights(no) if d.year == y and d.month == m) >= 8]
         mins = [x for x in mins if x]
-        if len(mins) >= 5: out.append((y, m, statistics.median(mins)))
-    return out
+        if len(mins) >= 5: out.append((y, m, statistics.median(mins), len(mins)))
+    # 料金を出している宿が少ない月（半年先など）は、一部の宿だけの数字になるので外す。
+    # 宿が8割以上そろう月だけ（3か月そろわなければ6割）。エリアページの「安い時期」と同じ決め方（2026/12/1）
+    if not out: return out
+    top = max(r[3] for r in out)
+    for thr in (0.8, 0.6):
+        keep = [r for r in out if r[3] >= thr * top]
+        if len(keep) >= 3: break
+    return [r[:3] for r in keep]
 
 
 # 12. 京都・京都の宿、11月と1月の料金差

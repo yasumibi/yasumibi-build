@@ -194,7 +194,8 @@ def first_rows(area, base, ym=None):
         out.append(f'<li class="ri"><span class="rk">{i + 1}</span><a href="{base}hotels/{h["slug"]}/" tabindex="-1" aria-hidden="true"><img class="rt" src="{h["thumb"]}" alt="" loading="lazy" width="96" height="64"></a>'
                    f'<div class="rb"><a class="rn" href="{base}hotels/{h["slug"]}/">{esc(h["name"])}</a><span class="rm">{meta}</span>'
                    f'<div class="rk2"><i class="kd">神日</i>{dl} <b>¥{v:,}</b></div></div>'
-                   f'<a class="rgo" href="{link(h["no"], y, m, days[0])}"{bk_attr(h["no"], datetime.date(y, m, days[0]))} target="_blank" rel="noopener sponsored">楽天トラベルで見る</a></li>')
+                   f'<div class="ract"><a class="rcal" href="{base}hotels/{h["slug"]}/">神日カレンダー</a>'
+                   f'<a class="rgo" href="{link(h["no"], y, m, days[0])}"{bk_attr(h["no"], datetime.date(y, m, days[0]))} target="_blank" rel="noopener sponsored">楽天トラベルで見る</a></div></li>')
     return "".join(out), len(rows)
 
 
