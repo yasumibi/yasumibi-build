@@ -288,7 +288,7 @@ FIVE0 = "https://travel.rakuten.co.jp/camp/50luxday/"
 MATSURI = "https://travel.rakuten.co.jp/coupon/special/matsuri/"
 # スーパーSALE（楽天トラベル）。実績は公表された日程、先の回は例年の時期からの予想。
 SALES = [(dt.date(2026, 3, 4), dt.date(2026, 3, 20), "実績"), (dt.date(2026, 6, 4), dt.date(2026, 6, 20), "実績"),
-         (dt.date(2026, 9, 4), dt.date(2026, 10, 1), "実績"), (dt.date(2026, 12, 4), None, "決定"),   # 12月は4日20時から（終わりは開始後に楽天トラベルで確かめて入れる）
+         (dt.date(2026, 9, 4), dt.date(2026, 10, 1), "実績"), (dt.date(2026, 12, 4), dt.date(2026, 12, 28), "決定"),   # 12月は4日20時〜28日9:59（楽天トラベルの公式ページで確認 2026/12/5。先行は1日10時から）
          (dt.date(2027, 3, 4), dt.date(2027, 3, 20), "予想"), (dt.date(2027, 6, 4), dt.date(2027, 6, 20), "予想")]
 CHECKED = "2026年10月"
 
@@ -336,7 +336,7 @@ def build_otoku_days():
     cals = big_cal(TODAY.year, TODAY.month) + big_cal(y2, m2)
     nxt = next(TODAY + day(i) for i in range(0, 7) if (TODAY + day(i)).day % 5 == 0 and (TODAY + day(i)).day <= 30)
     up = next(((a, b, k) for a, b, k in SALES_ON if (b or a) >= TODAY), None)
-    sale_rows = "".join(f'<tr><td>{a.year}年{a.month}月</td><td>{f"{a.month}/{a.day}〜{b.month}/{b.day}" if b else f"{a.month}/{a.day} 20時〜（終わりは始まってから載せます）"}</td><td>{"開催済み" if b and b < TODAY else "開催決定"}</td></tr>'
+    sale_rows = "".join(f'<tr><td>{a.year}年{a.month}月</td><td>{f"{a.month}/{a.day}〜{b.month}/{b.day}" if b else f"{a.month}/{a.day} 20時〜（終わりは始まってから載せます）"}</td><td>{"開催済み" if b and b < TODAY else "開催中" if b and a <= TODAY <= b else "開催決定"}</td></tr>'
                         for a, b, k in SALES_ON)
     other_rows = "".join(f'<tr><td><a href="{camp_link(u)}" target="_blank" rel="noopener sponsored" data-ev="bf">{n}</a><br><small>{x}</small></td><td>{w}</td></tr>' for n, a, b, w, x, u in OTHER_SALES if b >= TODAY)
     other_sec = ('''<section class="rsec"><h2>ほかのセール</h2>
