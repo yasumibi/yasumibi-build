@@ -15,7 +15,7 @@ DATA = os.environ.get("YB_DATA", os.path.join(ROOT, "data"))
 JST = dt.timezone(dt.timedelta(hours=9))
 CF_SITE_TAG = os.environ.get("CF_SITE_TAG") or "0a93914d9d3d4e50838308c6548442f3"   # Cloudflare Web Analytics のサイト（yasumibi-site.pages.dev +2。秘密ではない）
 INTERNAL_FILTER_SINCE = dt.datetime(2026, 11, 16, 10, 31, tzinfo=dt.timezone(dt.timedelta(hours=9)))   # GA4 の内部トラフィックのフィルタを「有効」にした日時
-EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry", "section_view", "calendar_open"]   # section_view：エリアページの区画が見られた（2026/12/1）
+EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry", "section_view", "calendar_open", "hotel_open", "search_result"]   # section_view：エリアページの区画が見られた（2026/12/1）
 
 # ---- 対象の週
 if len(sys.argv) > 1:
@@ -133,6 +133,17 @@ def ga4():
                                       {"filter": {"fieldName": "eventName", "stringFilter": {"value": "rakuten_coupon"}}})
     except Exception as e:
         err("ga4.coupon_by_campaign（GA4にカスタムディメンション campaign を登録すると取れる）", e)
+    # 検索（2026/12/7）：トップの検索の条件と行き先、一覧の結果の件数。カスタムディメンション sr_cond・sr_dest・sr_bucket・sr_trigger・sr_n の登録が必要
+    try:
+        g["search_by_cond"] = run(["customEvent:search_mode", "customEvent:sr_dest", "customEvent:sr_cond"], ["eventCount", "totalUsers"], 100, "eventCount",
+                                  {"filter": {"fieldName": "eventName", "stringFilter": {"value": "search"}}})
+    except Exception as e:
+        err("ga4.search_by_cond（GA4にカスタムディメンション search_mode・sr_dest・sr_cond を登録すると取れる）", e)
+    try:
+        g["search_results"] = run(["customEvent:place", "customEvent:sr_trigger", "customEvent:sr_bucket", "customEvent:sr_n", "customEvent:sr_cond"], ["eventCount", "totalUsers"], 200, "eventCount",
+                                  {"filter": {"fieldName": "eventName", "stringFilter": {"value": "search_result"}}})
+    except Exception as e:
+        err("ga4.search_results（GA4にカスタムディメンション sr_trigger・sr_bucket・sr_n・sr_cond を登録すると取れる）", e)
 
 def _num(v):
     try: return int(v)
