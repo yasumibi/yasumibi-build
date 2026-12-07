@@ -192,56 +192,7 @@ def _kami(lane):
         f'<span class="c"><span class="ar">{esc(place_of(h))}</span><b class="nm">{esc(h["name"])}</b>'
         f'<span class="pr"><span class="tg">神日</span>{_lab(m, d)}<span class="v">¥{v:,}</span></span></span></a></li>' for h, v, d, g in out)
     return f'<ul class="km-row" data-lane="{lane}"{" hidden" if lane == "b" else ""}>{li}</ul>' if out else ""
-# 神日カレンダーの見本（2026/12/1 決定：案A。トップの最初の画面で、実物のカレンダーを1つ見せる）
-# 熱海・箱根の人気宿（口コミの多い順）から、毎日1軒を日替わりで。神日がはっきりしていて満室が少ない宿だけ
-def _demo():
-    WDJ = ["日", "月", "火", "水", "木", "金", "土"]
-    nyr = lambda m, d: (m == 12 and d >= 29) or (m == 1 and d <= 3)
-    cut = TODAY + datetime.timedelta(days=14)
-    pool = sorted([h for h in hotels if h["area"] in ("atami", "hakone") and not h.get("b") and h["avg"] >= 4.4],
-                  key=lambda h: -int(h["cnt"] or 0))[:16]
-    ok = []
-    for h in pool:
-        best = None   # 宿ページと同じ月の選び方（2週間より先でいちばん安い日がある月）
-        for frm in (cut, TODAY + datetime.timedelta(days=1)):
-            c = []
-            for mm in months:
-                k = f"{mm['y']}-{mm['m']:02d}"
-                vs = [v for i, v in enumerate(h["p"][k]) if v and datetime.date(mm["y"], mm["m"], i + 1) >= frm]
-                if vs: c.append((min(vs), mm))
-            if c: best = min(c, key=lambda x: x[0])[1]; break
-        if not best: continue
-        k = f"{best['y']}-{best['m']:02d}"; p = h["p"][k]
-        fut = [(i + 1, v) for i, v in enumerate(p) if datetime.date(best["y"], best["m"], i + 1) > TODAY]
-        vs = [v for d, v in fut if v]
-        if len(vs) < 15: continue
-        mn = min(vs); kd = [d for d, v in fut if v == mn]
-        sat = [v for d, v in fut if v and datetime.date(best["y"], best["m"], d).weekday() == 5 and not nyr(best["m"], d)]
-        so = sum(1 for d, v in fut if not v)
-        if not sat or len(kd) > 5 or so > 8 or min(sat) - mn < 8000: continue
-        ok.append((h, best, p, mn, kd, min(sat)))
-    if not ok: return ""
-    h, mm, p, mn, kd, smn = ok[TODAY.toordinal() % len(ok)]
-    y, m = mm["y"], mm["m"]
-    first = (datetime.date(y, m, 1).weekday() + 1) % 7
-    g = "".join(f'<div class="wd{" sun" if i == 0 else " sat" if i == 6 else ""}">{w}</div>' for i, w in enumerate(WDJ))
-    g += '<div class="day e" aria-hidden="true"></div>' * first
-    for d in range(1, mm["days"] + 1):
-        v = p[d - 1]; past = datetime.date(y, m, d) <= TODAY
-        if past: t = "past"
-        elif not v: t = "so"
-        else:
-            r = v / mn; t = "t0" if r <= 1.0001 else "t1" if r <= 1.15 else "t2" if r <= 1.35 else "t3"
-        cls = "day " + t + (" min" if v and v == mn and not past else "")
-        lab = "—" if past else (f'{v / 10000:.1f}<small class="u">万</small>' if v else "満室")
-        g += f'<span class="{cls}"><span class="n">{d}</span><span class="p">{lab}</span></span>'
-    d0 = kd[0]; dl = f"{m}/{d0}({WDJ[(datetime.date(y, m, d0).weekday() + 1) % 7]})"
-    return (f'<section class="kdemo" aria-labelledby="kdemo-h"><h2 id="kdemo-h">宿ごとに、1か月の料金を毎日調べています</h2>'
-            f'<p class="kd-ex">例：{esc(place_of(h))} {esc(h["name"])}の{m}月（2名1泊2食・税込）。黄色が神日＝その月いちばん安い日</p>'
-            f'<div class="hcal kd-cal" aria-hidden="true"><div class="grid">{g}</div></div>'
-            f'<p class="kd-sum">神日 {dl}泊 <b>¥{mn:,}</b>／土曜はいちばん安くても ¥{smn:,} → <b class="g">{smn - mn:,}円安い</b></p>'
-            f'<a class="kd-go" href="{base}hotels/{h["slug"]}/" data-place="top_demo">この宿の神日カレンダーを見る ›</a></section>')
-demo_html = _demo()
+# 神日カレンダーの見本は 2026/12/7 にやめた（1週間で押されたのは0回。検索を最初の画面から押し下げていたため）
 _km = months[DEF_MI]
 kami_html = (f'<section class="kmc" aria-labelledby="kmh"><h2 id="kmh"><small class="keb">★4.6以上の高級宿・旅館</small>ハイクラスの宿が、<span class="kw">安く泊まれる日</span></h2>'
              f'<p class="sub">{_km["m"]}月の神日なら、憧れの宿もこれだけ安い（2名1泊・税込）</p>'
@@ -279,7 +230,6 @@ page = f"""<!doctype html>
     <div class="shift"><div class="o"><small>これまで</small>休みの日に、安い宿を探す。</div><div class="n"><small>これから</small><h1><b>安い日に、休みを合わせる。</b></h1></div></div>
     <p class="lead">★4.3以上の宿だけを、毎日の料金で比較。月ごとの、いちばん安い日（神日）がわかります。</p>
     <p class="kexp"><span class="star"><i aria-hidden="true">★</i>口コミ4.3以上の宿だけ</span><span class="kd"><b>神日</b>＝その月いちばん安い日</span></p>
-    {demo_html}
     </div>
     <div class="sbox">
       {lane_html}
