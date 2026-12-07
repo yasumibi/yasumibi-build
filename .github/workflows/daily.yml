@@ -1,4 +1,5 @@
 name: 毎日の料金更新
+run-name: ${{ github.event.inputs.auto == 'yes' && '毎日の料金更新（予約の起動）' || '毎日の料金更新' }}
 
 on:
   schedule:
@@ -17,9 +18,13 @@ on:
       publish:
         description: "サイトを公開する（yes / no）"
         default: "yes"
+      auto:
+        description: "決まった時刻の起動（予約タスクから呼ぶときだけ yes）"
+        default: "no"
 
 permissions:
   contents: read
+  actions: read        # 今日すでに「予約の起動」で動いたかを確かめるため（2026/12/7）
 
 concurrency:
   group: rakuten-api          # 楽天APIを同時に2つ使わない（1秒1回を守る）
@@ -30,16 +35,31 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
+      skip: ${{ steps.g.outputs.skip }}
     steps:
+      # 2026/12/7：毎日 2:17 は、外の予約タスクから「予約の起動」（auto=yes）で動かす。GitHub の予約（schedule）は混むと何時間も遅れるので、予備として残す。
+      # 予備が動いたとき、今日（日本時間）すでに「予約の起動」が動いている・終わっていれば、何もしないで終わる（楽天APIを2回使わない）
+      - id: g
+        if: ${{ github.event_name == 'schedule' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          since=$(TZ=Asia/Tokyo date -d "$(TZ=Asia/Tokyo date +%F) 00:00" -u +%FT%TZ)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?event=workflow_dispatch&created=>=$since&per_page=50" \
+              --jq '[.workflow_runs[] | select(.display_title == "毎日の料金更新（予約の起動）") | select(.conclusion == "success" or .status != "completed")] | length')
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "::notice title=今日は動き済み::予約の起動がもう動いているので、予備の起動は何もしません"; fi
       - uses: actions/checkout@v5
+        if: ${{ steps.g.outputs.skip != 'true' }}
       - uses: actions/checkout@v5
+        if: ${{ steps.g.outputs.skip != 'true' }}
         with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
       - id: p
+        if: ${{ steps.g.outputs.skip != 'true' }}
         run: |
           if [ -n "${{ github.event.inputs.areas }}" ]; then echo 'shards=["${{ github.event.inputs.areas }}"]' >> "$GITHUB_OUTPUT"; else python3 tools/plan_shards.py; fi
 
   fetch:
     needs: plan
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -76,7 +96,7 @@ jobs:
           for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
 
   publish:
-    needs: fetch
-    if: ${{ always() && github.event.inputs.publish != 'no' }}
+    needs: [plan, fetch]
+    if: ${{ always() && needs.plan.outputs.skip != 'true' && github.event.inputs.publish != 'no' }}
     uses: ./.github/workflows/publish.yml
     secrets: inherit
