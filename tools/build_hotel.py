@@ -410,7 +410,7 @@ for meta in AREA["hotels"]:
       <section class="blk" aria-labelledby="rgh">
         <div class="sh"><h2 id="rgh">料金比較</h2><span class="j" id="rg-month">{m0["y"]}年{m0["m"]}月泊</span></div>
         <div class="range" id="range">{range0}</div>
-        {('<h3 class="ml-h">月ごとの安い日・高い日</h3><dl class="mlist">' + _ml + '</dl>') if _ml else ''}
+        {(f'<details class="ml"><summary>月ごとの安い日・高い日（{months[0]["m"]}月〜{months[-1]["m"]}月）</summary><dl class="mlist">' + _ml + '</dl></details>') if _ml else ''}
       </section>
 
       <section class="blk" aria-labelledby="fth">
