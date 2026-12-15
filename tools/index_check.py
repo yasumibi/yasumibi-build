@@ -68,13 +68,16 @@ def main():
     for k, v in by.items():
         n = min(len(v), max(3, int(N * share.get(k, 0.03))))
         pick += random.sample(v, n)
-    res = []
+    res = []; t0 = time.time()
+    print("sitemap", out["sitemap_total"], out["sitemap"], "shown 90d", out["shown_90d_total"], out["shown_90d"], flush=True)
+    random.shuffle(pick)   # 時間切れでも、種類がかたよらないように
     for i, u in enumerate(pick):
+        if time.time() - t0 > 20 * 60: out["errors"].append(dict(where="inspect", error=f"20分で打ち切り（{i}件）")); break
         try:
             r = s.post("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
                        json={"inspectionUrl": u, "siteUrl": site or "sc-domain:yasumibi.com", "languageCode": "ja"}, timeout=60)
             if r.status_code != 200:
-                out["errors"].append(dict(where="inspect", error=f"{r.status_code} {r.text[:200]}"))
+                out["errors"].append(dict(where="inspect", error=f"{r.status_code} {r.text[:200]}")); print("inspect error", r.status_code, r.text[:200], flush=True)
                 if r.status_code in (401, 403, 429): break
                 continue
             ir = r.json().get("inspectionResult", {}).get("indexStatusResult", {})
@@ -84,7 +87,7 @@ def main():
                             shown=u in shown))
         except Exception as e:
             out["errors"].append(dict(where="inspect", error=f"{type(e).__name__} {e}"[:200]))
-        if i % 50 == 49: time.sleep(5)   # 1分600件の上限より十分ゆっくり
+        if i % 25 == 24: print(f"inspect {i + 1}/{len(pick)} {time.time() - t0:.0f}s", collections.Counter(x["coverage"] for x in res).most_common(4), flush=True)
     out["inspected"] = res
     summ = collections.defaultdict(collections.Counter)
     for x in res: summ[x["kind"]][x["coverage"] or "?"] += 1
