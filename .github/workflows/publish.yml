@@ -31,7 +31,7 @@ jobs:
             git commit -m "写真の大きさ $(TZ=Asia/Tokyo date +%Y-%m-%d)"
             for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
           fi
-      - name: 街のエリアの「ホテルが高い日」を見つけて保存（2026/12/15。まだ公開しない。yasumibi-data/events/ に毎日上書き）
+      - name: 街のエリアの「ホテルが高い日」を見つけて保存（2026/12/15。yasumibi-data/events/ に毎日上書き。/takai-hi/ のページのもと）
         continue-on-error: true   # 失敗しても公開は止めない
         env:
           YB_OUT: ${{ github.workspace }}/site
