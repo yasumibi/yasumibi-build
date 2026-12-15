@@ -34,11 +34,12 @@ def send():
     if not ok_key(KEY):
         print("IndexNow：鍵（INDEXNOW_KEY）が無いので送りません"); return 0
     try:   # 鍵のファイルが公開されているか先に確かめる（無いと送っても受け付けられない）
-        live = urllib.request.urlopen(f"https://{HOST}/{KEY}.txt", timeout=20).read().decode().strip()
+        rq = urllib.request.Request(f"https://{HOST}/{KEY}.txt", headers={"User-Agent": "Mozilla/5.0 (compatible; YASUMIBI-IndexNow/1.0)"})   # Python既定の名前だと弾かれることがある（2026/12/15）
+        live = urllib.request.urlopen(rq, timeout=20).read().decode().strip(); why = "中身が違う"
     except Exception as e:
-        live = ""
+        live = ""; why = f"{type(e).__name__} {getattr(e, 'code', '')}".strip()
     if live != KEY:
-        print("::warning title=IndexNow::鍵のファイルが yasumibi.com にまだ出ていないので、今日は送りません"); return 0
+        print(f"::warning title=IndexNow::鍵のファイルが yasumibi.com で確かめられないので、今日は送りません（{why}）"); return 0
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
     # 送るのは、sitemap_lastmod.py が見つけた「新しいページ」と「中身が大きく変わったページ」だけ（2026/12/15）。
     # 料金だけ変わったページは毎日ほぼ全部なので送らない。新しいページ → 宿ページ以外 → 宿ページ の順に、1日 MAX 件まで
