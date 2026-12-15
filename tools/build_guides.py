@@ -299,7 +299,8 @@ def hub_list(evs, pages):
           "bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});});});})();</script>")
     return (f'<section class="rsec rhb" id="rh" data-k="1"><h2>2027年の連休と、宿が安い夜</h2>'
             f'<div class="rh-sel" role="group" aria-label="有給を何日使える？"><span>有給を何日使える？</span>{sel}</div>'
-            f'<p class="rh-c">{cn}</p><ul class="rh-l">{lis}</ul></section>'), js
+            f'<p class="rh-c">{cn}</p><ul class="rh-l">{lis}</ul>'
+            f'<p class="gd-next">季節の旅行：<a href="../../kisetsu/2027/sotsugyo/">卒業旅行（2〜3月）</a>・<a href="../../kisetsu/2027/haruyasumi/">春休み（3/20〜4/5）</a>の、夜ごとの宿代 →</p></section>'), js
 
 
 def build_2027(pages):
@@ -666,6 +667,8 @@ def rp_page(cfg, prev, nxt):
     ars = (f'<section class="rsec"><h2>エリアごとの、この連休でいちばん安い夜</h2><ul class="rp-ar">{arl}</ul>'
            f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>') if arl else ""
     # データ特集へ（2026/12/15）
+    if cfg["slug"] == "shunbun":   # 春分の日の連休 → 春休みのページへ（2026/12/15）
+        ars += f'<p class="gd-next"><a href="{base}kisetsu/2027/haruyasumi/">春休み（3/20〜4/5）の、夜ごとの宿代を見る →</a></p>'
     if True:   # build_specials（あと）が毎日作るページ。公開の順番で、ここではまだ無いことがあるので、ファイルは確かめない
         ars += f'<p class="gd-next"><a href="{base}features/doyou-heijitsu/">土曜と平日で、宿代はいくら違う？（全国の宿のデータ） →</a></p>'
     # ほかの連休へ
@@ -712,6 +715,140 @@ def build_renkyu_pages():
     return out
 
 
+# =====================================================================
+# ①-3 季節の旅行のページ（/kisetsu/2027/<slug>/）2026/12/15。連休ページと同じ比べ方・色・注記
+#   卒業旅行：2〜3月の夜ごとの宿代（週ごとの表）。学生は平日も選べるので、平日でいちばん安い夜・週ごとの安い夜・エリア別
+#   春休み：3/20〜4/5 の夜ごとの宿代（連休ページと同じ1列の表）。春分の日の連休ページへつなぐ
+# =====================================================================
+def plain_sats_in(n0, n1):
+    """期間の中の、ふつうの土曜（料金が出ている先の日だけ）"""
+    return [n0 + day(i) for i in range((n1 - n0).days + 1)
+            if plain_sat(n0 + day(i)) and n0 + day(i) > TODAY and WINDOW_START <= n0 + day(i) <= WINDOW_END]
+
+
+def ratio_rows(nights, sats):
+    """night_table と同じ計算（宿ごとに、その夜 ÷ その宿のふだんの土曜。宿全体の真ん中の値）。くらべる土曜を渡す"""
+    rows = []
+    for d in nights:
+        rs = []; cnt = 0
+        for no in H:
+            p = price(no, d)
+            if not p: continue
+            cnt += 1
+            b = [price(no, x) for x in sats if price(no, x)]
+            if len(b) >= 2: rs.append(p / statistics.median(b))
+        rows.append(dict(d=d, r=statistics.median(rs) - 1 if len(rs) >= 30 else None, cnt=cnt))
+    return rows
+
+
+def weekday_night(d):
+    """平日の夜（日〜木泊で、次の日が休みでない夜）"""
+    return not rest(d + day(1)) and not hol(d)
+
+
+def week_grid(rows, lo):
+    """週ごとの表（日曜はじまり。1行が1週）。色は連休ページと同じ：いちばん安い夜だけ黄色、ほかの安い夜はうすい緑"""
+    by = {x["d"]: x for x in rows}
+    d0 = min(by); d0 -= day((d0.weekday() + 1) % 7)
+    d1 = max(by)
+    hd = "".join(f'<th scope="col" class="{"su" if i == 0 else "sa" if i == 6 else ""}">{w}</th>' for i, w in enumerate("日月火水木金土"))
+    trs = ""; d = d0
+    while d <= d1:
+        tds = ""
+        for k in range(7):
+            x = by.get(d + day(k)); e = d + day(k)
+            if not x:
+                tds += '<td class="e"></td>'; continue
+            if x["r"] is None:
+                cls, v = "na", "—"
+            else:
+                cls = "lo" if x is lo else ("dn" if round(x["r"] * 100) < 0 else ""); v = pct(x["r"])
+            tds += f'<td class="{cls}"><span class="wg-d">{e.month}/{e.day}{"<small>祝</small>" if hol(e) else ""}</span>{v}</td>'
+        trs += f"<tr>{tds}</tr>"
+        d += day(7)
+    return (f'<div class="wg-w"><table class="wg"><caption class="sr">夜ごとの宿代（ふだんの土曜とくらべて）・週ごと</caption>'
+            f'<thead><tr>{hd}</tr></thead><tbody>{trs}</tbody></table></div>')
+
+
+KISETSU = [
+    dict(slug="sotsugyo", nm="卒業旅行", h1="2027年の卒業旅行、宿がいちばん安い夜は？", n0=dt.date(2027, 2, 1), n1=dt.date(2027, 3, 31), grid=True,
+         lead="2027年2〜3月の夜ごとの宿代を、ふだんの土曜とくらべました。学生は平日も選べるので、平日でいちばん安い夜もわかります。"),
+    dict(slug="haruyasumi", nm="春休み", h1="2027年の春休み、宿がいちばん安い夜は？", n0=dt.date(2027, 3, 20), n1=dt.date(2027, 4, 5), grid=False,
+         lead="2027年3/20〜4/5の夜ごとの宿代を、ふだんの土曜とくらべました。"),
+]
+
+
+def kisetsu_page(cfg):
+    base = "../../../"
+    n0, n1 = cfg["n0"], cfg["n1"]
+    nights = [n0 + day(i) for i in range((n1 - n0).days + 1)]
+    if cfg["grid"]:
+        sats = plain_sats_in(n0, n1)
+        rows = ratio_rows(nights, sats)
+    else:
+        rows, sats = night_table(n0, n1)
+    ok = [x for x in rows if x["r"] is not None]
+    lo = min(ok, key=lambda x: (x["r"], x["d"])) if ok else None
+    hi = max(ok, key=lambda x: (x["r"], x["d"])) if ok else None
+    wk = [x for x in ok if weekday_night(x["d"])]
+    lw = min(wk, key=lambda x: (x["r"], x["d"])) if wk else None
+    say = lambda x: (f'ふだんの土曜より<b>約{-round(x["r"] * 100)}%安い</b>' if round(x["r"] * 100) < 0 else "ふだんの土曜と同じくらい")
+    sm = ""
+    if lo is not None:
+        sm += f'<li>宿がいちばん安い夜：<span class="kd-y">{lab(lo["d"])}</span> {say(lo)}</li>'
+        if cfg["grid"] and lw is not None and lw is not lo:
+            sm += f'<li>平日（日〜木泊）でいちばん安い夜：<b>{lab(lw["d"])}</b> {say(lw)}</li>'
+        if hi is not lo and round(hi["r"] * 100) > 0:
+            sm += f'<li>いちばん高い夜：{lab(hi["d"])} ふだんの土曜より約{round(hi["r"] * 100)}%高い</li>'
+    else:
+        sm += f'<li>宿の料金は<b>{shows_from(n0)}ごろ</b>から、ここに出ます</li>'
+    secs = ""
+    if ok and cfg["grid"]:
+        # 週ごとのいちばん安い夜（文字で）
+        wl = ""; d = n0 - day((n0.weekday() + 1) % 7)
+        while d <= n1:
+            xs = [x for x in ok if d <= x["d"] < d + day(7)]
+            if xs:
+                m = min(xs, key=lambda x: (x["r"], x["d"]))
+                wl += f'<li><span>{d.month}/{d.day}〜の週</span><b>{lab(m["d"])}</b><small>{pct(m["r"])}</small></li>'
+            d += day(7)
+        secs += (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{week_grid(rows, lo)}'
+                 f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li>1行が1週間（日曜泊〜土曜泊）です</li></ul></section>'
+                 f'<section class="rsec"><h2>週ごとの、いちばん安い夜</h2><ul class="wk-l">{wl}</ul></section>')
+    elif ok:
+        secs += (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
+                 f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li></ul></section>')
+    if not cfg["grid"]:
+        secs += f'<p class="gd-next"><a href="../../../renkyu/2027/shunbun/">春分の日の3連休（3/20〜3/22）の夜ごとの宿代を見る →</a></p>'
+    cr, _ = cheapest_nights(n0, n1 + day(1), n=10)
+    if cr:
+        secs += ('<section class="rsec"><h2>この期間で、いちばん安い夜（宿）</h2><p class="rlead">宿ごとに、この期間でいちばん安い夜の料金です。</p><ol class="rl">'
+                 + "".join(item(j + 1, no, d, p, base, "") for j, (p, d, no) in enumerate(cr)) + "</ol></section>")
+    ar = area_nights(n0, n1)
+    arl = "".join(f'<li><a href="{base}areas/{a}/?ym={d:%Y-%m}">{esc(AREA_JA.get(a, a))}<span>{lab(d)}泊がいちばん安い</span></a></li>' for _, a, d, m in ar)
+    if arl:
+        secs += (f'<section class="rsec"><h2>エリアごとの、いちばん安い夜</h2><ul class="rp-ar">{arl}</ul>'
+                 f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>')
+    other = next(c for c in KISETSU if c is not cfg)
+    secs += (f'<nav class="rp-nx" aria-label="ほかのページ"><a class="pv" href="../{other["slug"]}/">{esc(other["nm"])}の宿代</a>'
+             f'<a class="hb" href="{base}renkyu/2027/">2027年の連休カレンダー</a></nav>')
+    sl = "・".join(f"{x.month}/{x.day}" for x in sats)
+    fine = (f'<p class="fine">※ふだんの土曜＝{"この期間の" if cfg["grid"] else "この期間の前後の、"}祝日や連休にかからない土曜（{sl}）。宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
+            f'掲載している口コミ★4.3以上の宿（2名1泊2食付き・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')
+    body = (f'<header class="ok-hd"><h1>{esc(cfg["h1"])}</h1><p class="ld">{esc(cfg["lead"])}</p></header>'
+            f'<div class="rp-ans"><ul>{sm}</ul></div>{secs}{fine}')
+    lo_t = f"いちばん安い夜は{lo['d'].month}/{lo['d'].day}" if lo is not None else "夜ごとの宿代"
+    t = f"{cfg['h1'].replace('、宿がいちばん安い夜は？', '')}、宿が安い夜｜{lo_t}" + (f"・平日なら{lw['d'].month}/{lw['d'].day}" if cfg["grid"] and lw is not None and lw is not lo else "") + "｜YASUMIBI"
+    dsc = (f"{cfg['lead']}" + (f"口コミ★4.3以上の宿がいちばん安い夜は{lab(lo['d'])}で、ふだんの土曜より約{-round(lo['r'] * 100)}%安い。" if lo is not None and lo["r"] < 0 else "")
+           + "毎日更新しています。")
+    path = f"kisetsu/2027/{cfg['slug']}/"
+    s = page(path, t, dsc, cfg["nm"], body, base)
+    s = s.replace('<span aria-hidden="true">›</span><span>', f'<span aria-hidden="true">›</span><a href="{base}features/">特集</a><span aria-hidden="true">›</span><span>', 1)
+    write(path, s)
+    print("kisetsu", cfg["slug"], "lo", lo and (lo["d"], round(lo["r"] * 100)), "weekday", lw and (lw["d"], round(lw["r"] * 100)), "sats", sats)
+
+
 build_2027(build_renkyu_pages())
+for _c in KISETSU: kisetsu_page(_c)
 build_otoku_days()
 build_weekend()

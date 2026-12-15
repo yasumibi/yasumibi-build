@@ -103,6 +103,13 @@ if os.path.isfile(f"{OUT}/{_dy[0]}index.html"):
     FEATURES = [_dy] + FEATURES
     TILE[_dy[0]] = '<span class="tile">土曜と平日の<b>差</b></span>'
     strip_html = fcard(*_dy).replace("<li>", "<li data-pin>", 1) + strip_html
+# 季節の旅行のページを3枚目に固定（2026/12/15）：3/19までは卒業旅行、そのあと4/5までは春休み
+_ks = (("kisetsu/2027/sotsugyo/", "卒業旅行、宿がいちばん安い夜は？", "2027年2〜3月の夜ごとの宿代", None, "卒業旅行の") if TODAY <= datetime.date(2027, 3, 19)
+       else ("kisetsu/2027/haruyasumi/", "春休み、宿がいちばん安い夜は？", "3/20〜4/5の夜ごとの宿代", None, "春休みの") if TODAY <= datetime.date(2027, 4, 5) else None)
+if _ks and os.path.isfile(f"{OUT}/{_ks[0]}index.html"):
+    FEATURES = [_ks[:4]] + FEATURES
+    TILE[_ks[0]] = f'<span class="tile t-ren">{_ks[4]}<b>宿代</b></span>'
+    strip_html = fcard(*_ks[:4]).replace("<li>", "<li data-pin>", 1) + strip_html
 # いちばん近い連休のページを、いつも先頭に（2026/12/15。連休が終わると次の連休に切りかわる）
 _rn = renkyu_near(OUT)
 if _rn:
