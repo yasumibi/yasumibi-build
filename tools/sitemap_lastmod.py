@@ -51,6 +51,16 @@ prev_lm = {}
 for f in kinds:
     for u, lm in LOC.findall(head_files([f]).get(f) or ""): prev_lm[u] = lm
 
+# IndexNow に送るページ（2026/12/15）：新しくできたページと、中身が大きく変わったページだけ。
+# 料金だけ変わったページ（毎日ほぼ全部）は送らない。「大きく」＝数字・記号を除いた言葉の入れかわりが5%以上
+# （試し：料金だけの日の宿ページは0〜0.6%、1行足した日のエリアページは0.5%、宿ページに一覧を足した日は約9%）
+_NUM = re.compile(r"[0-9０-９¥￥,.，%／/:〜~()（）+−-]+")
+def words(s):
+    for p in _DROP[:3]: s = p.sub(" ", s)
+    return set(_NUM.sub(" ", html.unescape(_TAG.sub(" ", s))).split())
+BIG = 0.05
+fresh, big = [], []
+
 changed = kept = 0
 idx = []
 for f in kinds:
@@ -65,7 +75,14 @@ for f in kinds:
             try:
                 if norm(open(f"{OUT}/{p}", encoding="utf-8").read()) == norm(old[p]): lm = prev_lm[u]
             except OSError: pass
-        if lm == TODAY: changed += 1
+        if lm == TODAY:
+            changed += 1
+            if u not in prev_lm or old.get(p) is None: fresh.append(u)
+            else:
+                try:
+                    a, b = words(open(f"{OUT}/{p}", encoding="utf-8").read()), words(old[p])
+                    if len(a ^ b) / max(1, len(a | b)) >= BIG: big.append(u)
+                except OSError: pass
         else: kept += 1
         lms.append((u, lm))
     open(f"{OUT}/{f}", "w", encoding="utf-8").write(
@@ -75,4 +92,6 @@ for f in kinds:
 open(f"{OUT}/sitemap.xml", "w", encoding="utf-8").write(
     '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <sitemap><loc>https://yasumibi.com/{f}</loc><lastmod>{lm}</lastmod></sitemap>\n" for f, lm in idx) + "</sitemapindex>\n")
-print("sitemap lastmod: changed", changed, "kept", kept)
+print("sitemap lastmod: changed", changed, "kept", kept, "new", len(fresh), "big", len(big))
+import json as _json, tempfile as _tf
+_json.dump({"day": TODAY, "new": fresh, "big": big}, open(os.environ.get("YB_INDEXNOW_LIST") or f"{_tf.gettempdir()}/yb_indexnow.json", "w"))

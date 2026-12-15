@@ -8,13 +8,14 @@
 ・IndexNow の決まりで、鍵と同じ文字のファイルを yasumibi.com に公開する必要がある（鍵は「このサイトの持ち主です」の目印で、
   パスワードのような秘密ではない。悪用されても、できるのは「このURLが変わりました」と知らせることだけ）
 ・INDEXNOW_KEY が無いときは何もしない（公開は止めない）
-・送るURL：サイトマップの lastmod が今日（日本時間）のもの。1回 10,000件まで
+・送るURL：その日に新しくできたページと、中身が大きく変わったページだけ（sitemap_lastmod.py が決める。料金だけの変化は送らない）。1日1,000件まで
 """
 import datetime as dt, glob, json, os, re, sys, urllib.request
 
 OUT = os.environ.get("YB_OUT") or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "yasumibi-site")
 HOST = "yasumibi.com"
 KEY = (os.environ.get("INDEXNOW_KEY") or "").strip()
+MAX = 1000   # 1日に送る上限（新しいページを先に）
 
 
 def ok_key(k): return bool(re.fullmatch(r"[A-Za-z0-9-]{8,128}", k))
@@ -39,11 +40,17 @@ def send():
     if live != KEY:
         print("::warning title=IndexNow::鍵のファイルが yasumibi.com にまだ出ていないので、今日は送りません"); return 0
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
-    urls = []
-    for f in sorted(glob.glob(f"{OUT}/sitemap-*.xml")):
-        for loc, lm in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", open(f, encoding="utf-8").read()):
-            if lm.startswith(today): urls.append(loc)
-    urls = list(dict.fromkeys(urls))[:10000]
+    # 送るのは、sitemap_lastmod.py が見つけた「新しいページ」と「中身が大きく変わったページ」だけ（2026/12/15）。
+    # 料金だけ変わったページは毎日ほぼ全部なので送らない。新しいページ → 宿ページ以外 → 宿ページ の順に、1日 MAX 件まで
+    try:
+        j = json.load(open(os.environ.get("YB_INDEXNOW_LIST") or f"{__import__('tempfile').gettempdir()}/yb_indexnow.json"))
+    except Exception:
+        print("IndexNow：送るページの一覧が無いので送りません"); return 0
+    if j.get("day") != today:
+        print("IndexNow：送るページの一覧が今日のものではないので送りません"); return 0
+    pri = j.get("new", []) + sorted(j.get("big", []), key=lambda u: u.startswith("hotels/"))
+    urls = [f"https://{HOST}/{u}" for u in dict.fromkeys(pri)][:MAX]
+    print(f"IndexNow：新しいページ {len(j.get('new', []))}件・大きく変わったページ {len(j.get('big', []))}件")
     if not urls:
         print("IndexNow：今日変わったURLはありません"); return 0
     body = json.dumps({"host": HOST, "key": KEY, "keyLocation": f"https://{HOST}/{KEY}.txt", "urlList": urls}).encode()
