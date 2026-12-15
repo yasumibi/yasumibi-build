@@ -133,7 +133,7 @@ def cover(img, alt=""):
     return f'<figure class="cv">{cover_img("../../", img, alt)}{cr}</figure>'
 
 
-def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=None, title=None, desc=None, robots="index,follow"):
+def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=None, title=None, desc=None, robots="index,follow", fine=None):
     base = "../../"
     v = ver("site.css"), ver("hotel.css"), ver("top.css", "otoku.css", "rank.css")
     place = place or AREA_JA[area]; place_href = place_href or f"areas/{area}/"
@@ -166,7 +166,7 @@ def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=
   <header class="ok-hd"><p class="sp-eb">特集｜{esc(eyebrow)}</p><h1>{esc(h1)}</h1>{lines(lead, "ld")}</header>
   {body}
   <a class="c-apply" href="{base}{place_href}">{esc(place)}のほかのランキングを見る</a>
-  <ul class="fine cond">{sentences("★4.3以上＝楽天トラベルの口コミ評価4.3以上（口コミ50件以上。ハイクラスは20件以上・★4.6以上）。" + note + f"大人2名・1室・{plan_l(area)}の最安プラン（2名合計・税込）。料金は楽天トラベルの{esc(ASOF)}時点・毎日更新。差や割合は、宿ごとの値の真ん中（中央値）で比べています。年末年始（12/29〜1/3）は除いています。宿の写真：楽天トラベル。")}</ul>
+  {fine if fine is not None else ('<ul class="fine cond">' + sentences("★4.3以上＝楽天トラベルの口コミ評価4.3以上（口コミ50件以上。ハイクラスは20件以上・★4.6以上）。" + note + f"大人2名・1室・{plan_l(area)}の最安プラン（2名合計・税込）。料金は楽天トラベルの{esc(ASOF)}時点・毎日更新。差や割合は、宿ごとの値の真ん中（中央値）で比べています。年末年始（12/29〜1/3）は除いています。宿の写真：楽天トラベル。") + '</ul>')}
 </main>
 """ + footer(base) + tabbar(base, "") + "</body></html>\n"
 
@@ -945,5 +945,73 @@ for _a, _t in AF.AUTO:
         _note += "上がる割合＝土曜泊の平均÷日〜木泊の平均。"
     write(_sl, page(_sl, _a, AF.IMG[_a], _eb, _h1, _lead, _body + af_related(_a, _sl), _note, title=_title, desc=_desc))
     made.append(_sl)
+
+# ---- データ特集：土曜と平日で、宿代はいくら違う？（2026/12/15。引用される数字のページ。毎日の料金から毎日作り直す。料金はためない）
+def _plain_week(sat):
+    """土曜 sat の週（日曜泊〜木曜泊・土曜泊・日曜泊）に、祝日も年末年始もないか"""
+    if (sat.month == 12 and sat.day >= 20) or (sat.month == 1 and sat.day <= 12): return False   # 年末年始の前後の週は、ふだんの週にしない（連休ページと同じ考え方）
+    return not any(jp_holidays.name(sat + dt.timedelta(days=k)) or nyr(sat + dt.timedelta(days=k)) for k in range(-6, 3))
+def data_youbi():
+    nos = [no for no, h in H.items() if not is_b(h["area"])]          # 2食付きの宿だけ（朝食付きのエリアは混ぜない）
+    sats = []; d = max(TODAY + dt.timedelta(days=1), WINDOW_START)
+    while d <= WINDOW_END - dt.timedelta(days=1):
+        if d.weekday() == 5 and d - dt.timedelta(days=6) > TODAY and _plain_week(d): sats.append(d)
+        d += dt.timedelta(days=1)
+    per = {}   # 宿ごと：(土曜−その週のいちばん安い平日 の真ん中, 土曜÷平日 の真ん中, 土曜−日曜 の真ん中, いちばん差が大きい週)
+    for no in nos:
+        src = PRH.get(str(no), {}); g = []; r = []; su = []; wks = []
+        for sa in sats:
+            vs = int(src.get(sa.isoformat(), 0) or 0)
+            if not vs: continue
+            wk = [(int(src.get((sa - dt.timedelta(days=k)).isoformat(), 0) or 0), sa - dt.timedelta(days=k)) for k in range(2, 7)]
+            wk = [x for x in wk if x[0]]
+            if wk:
+                v, wd = min(wk, key=lambda x: (x[0], x[1])); g.append(vs - v); r.append(vs / v); wks.append((vs - v, sa, vs, wd, v))
+            vu = int(src.get((sa + dt.timedelta(days=1)).isoformat(), 0) or 0)
+            if vu: su.append(vs - vu)
+        if len(g) >= 4:
+            mg = statistics.median(g)
+            ex = min(wks, key=lambda w: (abs(w[0] - mg), w[1]))   # 例に出す週は、その宿のふだんの差にいちばん近い週（特別に高い土曜を例にしない）
+            per[no] = (mg, statistics.median(r), statistics.median(su) if len(su) >= 4 else None, ex)
+    return per, sats
+_per, _sats = data_youbi()
+if len(_per) >= 100:
+    def _man(v):
+        v = int(round(v, -2)); m, k = divmod(v, 10000)
+        return (f"{m}万{k:,}円" if k else f"{m}万円") if m else f"{k:,}円"
+    gs = [x[0] for x in _per.values()]; rs = [x[1] for x in _per.values()]; ss = [x[2] for x in _per.values() if x[2] is not None]
+    G, R, S_ = statistics.median(gs), statistics.median(rs), statistics.median(ss)
+    big = sum(1 for x in gs if x >= 10000) / len(gs)
+    su_big = sum(1 for x in ss if x >= 5000) / len(ss)
+    # エリア別（宿が8軒以上）
+    by = {}
+    for no, x in _per.items(): by.setdefault(H[no]["area"], []).append(x[0])
+    ar = sorted([(AREA_JA.get(a, a), statistics.median(v), len(v), a) for a, v in by.items() if len(v) >= 8], key=lambda r: -r[1])
+    s0, s1 = _sats[0], _sats[-1]
+    ans = (f'<div class="rp-ans dt-ans"><ul>'
+           f'<li>土曜泊は、その週のいちばん安い平日より<b>約{_man(G)}高い</b>（2名1泊2食・約{round((R - 1) * 100)}%高い）</li>'
+           f'<li>土曜と平日で<b>1万円以上</b>違う宿：<b>{big * 100:.0f}%</b>（{len(gs):,}軒のうち{sum(1 for x in gs if x >= 10000):,}軒）</li>'
+           f'<li>同じ週末の土曜泊→日曜泊にずらすと：<b>約{_man(S_)}安い</b>（5,000円以上安くなる宿 {su_big * 100:.0f}%）</li>'
+           f'<li>差がいちばん大きいエリア：<b>{esc(ar[0][0])}</b>（約{_man(ar[0][1])}）</li></ul></div>')
+    top = ar[:15]
+    arl = bars([(a, v, "") for a, v, n, k in top], fmt=lambda v: f"約{_man(v)}").replace(' class="w lo"', ' class="w"')   # 15位は「安い」ではないので緑にしない
+    rest_ = "".join(f'<li><span>{esc(a)}</span><b>約{_man(v)}</b></li>' for a, v, n, k in ar[15:])
+    arsec = sec("エリア別：土曜と平日の差が大きい順", f"宿が8軒以上あるエリア（{len(ar)}エリア）の、土曜とその週のいちばん安い平日の差（2名1泊2食）。", arl
+                + (f'<details class="rmore"><summary>{len(top) + 1}位から見る</summary><ol class="dt-rest" start="{len(top) + 1}">{rest_}</ol></details>' if rest_ else ""))
+    hs = sorted(((x[0], no, x[3]) for no, x in _per.items()), key=lambda r: -r[0])[:10]
+    its = [item(i + 1, no, yen(b[4]), f"平日 {lab(b[3])}", f"同じ週の土曜（{lab(b[1])}・{yen(b[2])}）より <b>{b[0]:,}円安い</b>", b[3]) for i, (g, no, b) in enumerate(hs)]
+    body = (ans + arsec
+            + sec("平日にずらすと差が大きい宿", "土曜とその週の平日の差が、ふだんから大きい宿。例は、その宿のふだんの差に近い週。", ol(its, 5)))
+    fine = (f'<p class="fine dt-fine">比べ方：楽天トラベルの、2名1室・1泊2食付きの、その日いちばん安いプラン（税込）。掲載している口コミ★4.3以上・2食付きの宿{len(gs):,}軒の、'
+            f'{s0.month}/{s0.day}〜{s1.month}/{s1.day}の土曜{len(_sats)}週（祝日のある週・年末年始の前後は除く）の料金を、{TODAY.year}年{TODAY.month}月{TODAY.day}日に計算。'
+            f'差は宿ごとに出し、全体はその真ん中の値。毎日計算しなおしています。宿の写真：楽天トラベル。</p>')
+    _t = f"土曜と平日で、宿代はいくら違う？（2027年版）｜土曜は約{_man(G)}高い｜YASUMIBI"
+    _d = (f"口コミ★4.3以上の宿{len(gs):,}軒の料金で比べると、土曜泊はその週のいちばん安い平日より約{_man(G)}（約{round((R - 1) * 100)}%）高い。"
+          f"1万円以上違う宿は{big * 100:.0f}%。土曜→日曜にずらすと約{_man(S_)}安い。エリア別の差も、毎日の料金から計算しています。")
+    write("doyou-heijitsu", page("doyou-heijitsu", "hakone", None, "全国・データ", "土曜と平日で、宿代はいくら違う？（2027年版）",
+          f"全国の口コミ★4.3以上の宿{len(gs):,}軒で、土曜泊とその週の平日を比べました。", body, "",
+          place="全国", place_href="ranking/", title=_t, desc=_d, fine=fine))
+    made.append("doyou-heijitsu")
+    print("data youbi", len(gs), "G", G, "R", R, "S", S_, "big", big, "areas", len(ar), ar[:3], "sats", len(_sats), s0, s1)
 
 print("specials built", made)

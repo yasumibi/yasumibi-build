@@ -665,6 +665,9 @@ def rp_page(cfg, prev, nxt):
     arl = "".join(f'<li><a href="{base}areas/{a}/?ym={d:%Y-%m}">{esc(AREA_JA.get(a, a))}<span>{lab(d)}泊がいちばん安い</span></a></li>' for _, a, d, m in ar)
     ars = (f'<section class="rsec"><h2>エリアごとの、この連休でいちばん安い夜</h2><ul class="rp-ar">{arl}</ul>'
            f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>') if arl else ""
+    # データ特集へ（2026/12/15）
+    if True:   # build_specials（あと）が毎日作るページ。公開の順番で、ここではまだ無いことがあるので、ファイルは確かめない
+        ars += f'<p class="gd-next"><a href="{base}features/doyou-heijitsu/">土曜と平日で、宿代はいくら違う？（全国の宿のデータ） →</a></p>'
     # ほかの連休へ
     nav = '<nav class="rp-nx" aria-label="ほかの連休">'
     if prev: nav += f'<a class="pv" href="../{prev["slug"]}/">‹ {esc(prev["nm"])}</a>'

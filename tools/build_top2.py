@@ -97,6 +97,12 @@ tag_html = ('<nav class="tgc tgc-top" aria-label="こだわりで探す"><span c
 TOP_N = 8   # トップの下に出す特集の数（残りは /features/ へ）
 _tx = [f for f in FEATURES if f[3] is None]; _ph = [f for f in FEATURES if f[3]]
 FEATURES = [x for pair in zip(_tx, _ph) for x in pair] + _tx[len(_ph):] + _ph[len(_tx):]   # 文字と写真を交互に
+# データ特集「土曜と平日で、宿代はいくら違う？」を2枚目に固定（2026/12/15）
+_dy = ("features/doyou-heijitsu/", "土曜と平日で、宿代はいくら違う？", "全国の宿のデータ・毎日更新", None)
+if os.path.isfile(f"{OUT}/{_dy[0]}index.html"):
+    FEATURES = [_dy] + FEATURES
+    TILE[_dy[0]] = '<span class="tile">土曜と平日の<b>差</b></span>'
+    strip_html = fcard(*_dy).replace("<li>", "<li data-pin>", 1) + strip_html
 # いちばん近い連休のページを、いつも先頭に（2026/12/15。連休が終わると次の連休に切りかわる）
 _rn = renkyu_near(OUT)
 if _rn:
