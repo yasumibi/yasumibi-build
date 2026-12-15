@@ -650,18 +650,28 @@ def gw_rank():
 
 
 def gw_rank_html(base):
+    """GWで安く泊まれるエリア（2026/12/15 本人「ベストで」）：温泉地・観光地（1泊2食）と街（1泊朝食）を分ける。
+    いっしょに並べると、出張が減ってGWに安くなる街のホテルが上を占めて、温泉地が見えなくなるため"""
     rk = gw_rank()
-    if len(rk) < 10: return ""
+    on = [x for x in rk if not is_b(x["area"])]; ct = [x for x in rk if is_b(x["area"])]
+    if len(on) < 8: return ""
     href = lambda a: (f"{a}/" if a in AREAS_GW else f"{base}areas/{a}/?ym=2027-05")
-    lo10 = sorted(rk, key=lambda x: (x["r"], x["area"]))[:10]
-    co10 = sorted(rk, key=lambda x: (x["core"], x["area"]))[:10]
-    li = lambda xs, f: "".join(f'<li><a href="{href(x["area"])}"><span class="gr-n">{esc(AREA_JA.get(x["area"], x["area"]))}{"<small>朝食付き</small>" if is_b(x["area"]) else ""}</span><span class="gr-v">{f(x)}</span></a></li>' for x in xs)
+    def li(xs, f): return "".join(f'<li><a href="{href(x["area"])}"><span class="gr-n">{esc(AREA_JA.get(x["area"], x["area"]))}</span><span class="gr-v">{f(x)}</span></a></li>' for x in xs)
+    v_lo = lambda x: f"{lab(x['lo'])}泊 <b>約{-round(x['r'] * 100)}%安い</b>"
+    def v_co(x):
+        c = round(x["core"] * 100)
+        return "<b>ふだんの土曜と同じくらい</b>" if abs(c) < 3 else (f"ふだんの土曜より<b>約{c}%高い</b>" if c > 0 else f"ふだんの土曜より<b>約{-c}%安い</b>")
+    lo8 = sorted(on, key=lambda x: (x["r"], x["area"]))[:8]
+    co8 = sorted(on, key=lambda x: (x["core"], x["area"]))[:8]
+    ct5 = sorted(ct, key=lambda x: (x["core"], x["area"]))[:5]
     pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>GWの夜ごとの宿代</span></a></li>' for a in AREAS_GW)
     return (f'<section class="rsec"><h2>GWで安く泊まれるエリア</h2>'
-            f'<p class="rlead">宿が8軒以上ある{len(rk)}エリアを、ふだんの土曜とくらべました。</p>'
-            f'<h3 class="gr-h">安い夜を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo10, lambda x: f"{lab(x["lo"])}泊 <b>約{-round(x["r"] * 100)}%安い</b>")}</ol>'
-            f'<h3 class="gr-h">5/1〜5/4の混む夜でも、上がりにくいエリア</h3><ol class="gr-l">{li(co10, lambda x: ("<b>ふだんの土曜と同じくらい</b>" if abs(round(x["core"] * 100)) < 3 else (f"ふだんの土曜より<b>約{round(x["core"] * 100)}%高い</b>" if x["core"] > 0 else f"ふだんの土曜より<b>約{-round(x["core"] * 100)}%安い</b>")))}</ol>'
-            f'<ul class="rlead ls"><li>割合は、エリアの宿ごとに、その夜の料金とふだんの土曜の料金をくらべた真ん中の値です</li><li>街のエリアは1泊朝食付き、ほかは1泊2食付きの料金でくらべています</li></ul></section>'
+            f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜とくらべました。</p>'
+            f'<h3 class="gr-h">温泉地・観光地：安い夜を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
+            f'<h3 class="gr-h">温泉地・観光地：5/1〜5/4の混む夜でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
+            + (f'<h3 class="gr-h">街のホテル：5/1〜5/4の混む夜でも、上がりにくい街</h3><ol class="gr-l">{li(ct5, v_co)}</ol>' if len(ct5) >= 3 else "")
+            + f'<ul class="rlead ls"><li>割合は、エリアの宿ごとに、その夜の料金とふだんの土曜の料金をくらべた真ん中の値です</li>'
+            f'<li>温泉地・観光地は1泊2食付き、街のホテルは1泊朝食付きの料金でくらべています</li></ul></section>'
             f'<section class="rsec"><h2>エリアごとのGWのページ</h2><ul class="rp-ar">{pg}</ul></section>')
 
 
