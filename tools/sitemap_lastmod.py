@@ -6,6 +6,7 @@ build_site.py は全ページを今日の日付で書く。公開の最後にこ
 Google は lastmod が正確なサイトでだけこの値を使う（Search Central「サイトマップの作成と送信」）。
 """
 import html
+import json
 import os
 import re
 import subprocess
@@ -61,6 +62,21 @@ def words(s):
 BIG = 0.05
 fresh, big = [], []
 
+# 構造化データの「更新日」（WebPage.dateModified）を、サイトマップの lastmod と同じ日にする（2026/12/15）。
+# 中身が変わった日だけ新しくなる（料金の日付だけ変わった日は前の日のまま）。<head> の中なので、変わったかどうかの比べには入らない
+_WP = re.compile(r'<script type="application/ld\+json" data-yb="wp">.*?</script>', re.S)
+def _set_modified(p, u, lm):
+    try:
+        f = f"{OUT}/{p}"; s = open(f, encoding="utf-8").read()
+        if 'name="robots" content="noindex' in s or "</head>" not in s: return
+        ld = json.dumps({"@context": "https://schema.org", "@type": "WebPage", "url": f"https://yasumibi.com/{u}", "dateModified": lm,
+                         "publisher": {"@type": "Organization", "name": "YASUMIBI", "url": "https://yasumibi.com/"}}, ensure_ascii=False, separators=(",", ":"))
+        tag = f'<script type="application/ld+json" data-yb="wp">{ld}</script>'
+        s2 = _WP.sub(tag, s, count=1) if _WP.search(s) else s.replace("</head>", tag + "\n</head>", 1)
+        if s2 != s: open(f, "w", encoding="utf-8").write(s2)
+    except OSError:
+        pass
+
 changed = kept = 0
 idx = []
 for f in kinds:
@@ -75,6 +91,7 @@ for f in kinds:
             try:
                 if norm(open(f"{OUT}/{p}", encoding="utf-8").read()) == norm(old[p]): lm = prev_lm[u]
             except OSError: pass
+        _set_modified(p, u, lm)
         if lm == TODAY:
             changed += 1
             if u not in prev_lm or old.get(p) is None: fresh.append(u)

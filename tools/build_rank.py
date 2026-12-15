@@ -385,7 +385,8 @@ _tot = sum(n for _, n, _ in AREA_ROWS)
 write(f"{OUT}/areas/index.html", page("areas/", f"エリアから探す｜全国{len(AREA_ROWS)}エリアの安い月と最安値｜YASUMIBI",
       f"全国{len(AREA_ROWS)}エリア・★4.3以上の宿{_tot:,}軒の、いちばん安い月と料金の一覧。温泉地も街のホテルも、安い日に休みを合わせるなら。毎日更新。",
       f'<a href="{_b}">ホーム</a><span aria-hidden="true">›</span><span>エリア</span>', "エリアから探す",
-      f"全国{len(AREA_ROWS)}エリア・★4.3以上の宿{_tot:,}軒。エリアごとの、いちばん安い月と料金です。毎日更新。", _nav + _secs, _b, cur="areas"))
+      f"全国{len(AREA_ROWS)}エリア・★4.3以上の宿{_tot:,}軒。エリアごとの、いちばん安い月と料金です。毎日更新。",
+      _nav + _secs + f'<p class="gd-next"><a href="{_b}features/yasui-jiki/">国内旅行が安い時期はいつ？（月ごとの全国のまとめ）→</a></p>', _b, cur="areas"))
 
 # 全国版：2食付きの宿と朝食付きの宿で、ランキングを分ける（違う条件の宿は同じ並びに入れない）
 LANES = [dict(b=False, path="ranking/", base="../", name="2食付きの宿", other=("ranking/asa/", "朝食付きの宿")),

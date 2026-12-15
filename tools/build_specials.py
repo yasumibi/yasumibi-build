@@ -8,7 +8,7 @@
  yufuin-2haku    由布院で2泊の合計が安い日（連泊の合計がいちばん安い2日）
  beppu-1man      1人1万円台で泊まれる別府の宿（1人あたり2万円未満）
 """
-import os, re, sys, json, html, hashlib, datetime as dt, statistics, urllib.parse
+import os, re, sys, json, html, hashlib, datetime as dt, statistics, urllib.parse, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import img_v, bk_attr, cover_img, osu_points, room_img
 from common import is_b, plan_s, plan_l, COND_PLAN, usual_price, is_hc, HC_MIN
@@ -195,7 +195,7 @@ def area_nos(a): return [no for no, h in H.items() if h["area"] == a]
 
 def write(slug, s):
     # 季節の特集など、期間が過ぎて宿の一覧が1つも出せないページは、検索に出さない（サイトマップからも外れる）。料金が戻れば自動で戻る
-    if '<ol class="rl">' not in s: s = s.replace('<meta name="robots" content="index,follow">', '<meta name="robots" content="noindex,follow">')
+    if '<ol class="rl">' not in s and slug not in ("yasui-jiki",): s = s.replace('<meta name="robots" content="index,follow">', '<meta name="robots" content="noindex,follow">')
     os.makedirs(f"{OUT}/features/{slug}", exist_ok=True)
     open(f"{OUT}/features/{slug}/index.html", "w", encoding="utf-8").write(s)
 
@@ -1018,5 +1018,63 @@ if len(_per) >= 100:
           cover_sm=os.environ.get("DATA_COVER", "B") == "B", cover_alt=f"{_ia}の風景"))
     made.append("doyou-heijitsu")
     print("data youbi", len(gs), "G", G, "R", R, "S", S_, "big", big, "areas", len(ar), ar[:3], "sats", len(_sats), s0, s1)
+
+# ---- 全国のまとめ：国内旅行が安い時期はいつ？（エリア別・この先半年）2026/12/15。エリアページの「安い時期」と同じ数字（area_facts）
+from common import area_facts as _afacts, AREAS as _AREAS
+def yasui_jiki():
+    rows = []; rel = {}
+    for a in _AREAS:
+        nos = [h["no"] for h in HOTELS if h["area"] == a["key"]]
+        if len(nos) < 5: continue
+        f = _afacts(a["key"], nos)
+        if not f or not f.get("lows"): continue
+        # 今月は残りが少なく、これから予定を立てる月ではないので外す（月の後半なら。2026/12/15）
+        ms = {k: v for k, (v, n, ok) in f["months"].items() if ok and not (k == (TODAY.year, TODAY.month) and TODAY.day > 10)}
+        if len(ms) < 3: continue
+        av = statistics.mean(ms.values())
+        for k, v in ms.items(): rel.setdefault(k, []).append(v / av)
+        od = sorted(ms, key=lambda k: (ms[k], k)); lo, hi = od[0], od[-1]
+        lows = [lo[1]] + [k[1] for k in od[1:2] if ms[k] <= ms[lo] * 1.03]
+        rows.append(dict(key=a["key"], nm=AREA_JA[a["key"]], region=a["region"], lows=lows, high=hi[1] if ms[hi] > ms[lo] else None,
+                         mdiff=int(round((ms[hi] - ms[lo]) / 100.0)) * 100, n=len(nos)))
+    return rows, rel
+_yr, _yrel = yasui_jiki()
+if len(_yr) >= 30:
+    cnt = collections.Counter(r["lows"][0] for r in _yr)
+    mons = sorted(_yrel)   # (年, 月)
+    mrow = [(f"{m}月", statistics.median(_yrel[(y, m)]), "") for y, m in mons if len(_yrel[(y, m)]) >= 20]
+    top_m, top_n = cnt.most_common(1)[0]
+    hi_c = collections.Counter(r["high"] for r in _yr if r["high"]).most_common(1)[0]
+    lo_rel = min(mrow, key=lambda x: x[1]); hi_rel = max(mrow, key=lambda x: x[1])
+    ans = (f'<div class="rp-ans dt-ans"><ul>'
+           f'<li>いちばん安い月がもっとも多いのは<b>{top_m}月</b>（{len(_yr)}エリアのうち{top_n}エリア）</li>'
+           f'<li>全国の宿代は、{lo_rel[0]}がいちばん安く、{hi_rel[0]}より<b>約{round((1 - lo_rel[1] / hi_rel[1]) * 100)}%安い</b></li>'
+           f'<li>いちばん高い月がもっとも多いのは{hi_c[0]}月（{hi_c[1]}エリア）</li></ul></div>')
+    bar = bars([(lb, v * 100, "") for lb, v, _ in mrow], fmt=lambda v: f"{v:.0f}")
+    msec = sec("月ごとの宿代（全国）", "エリアごとに、半年の平均を100としたときの月ごとの宿代。数字が小さいほど安い月です。", bar.replace(' class="w lo"', ' class="w lo"'))
+    # エリア一覧（/areas/）は地方ごと。ここは「いちばん安い月」ごとにまとめる（◯月に安い旅行先、で探す人へ。/areas/ と同じ並びにしない）
+    bym = {}
+    for r in _yr: bym.setdefault(r["lows"][0], []).append(r)
+    order_m = [m for _, m in mons]
+    lst = ""
+    for m in sorted(bym, key=lambda m: order_m.index(m) if m in order_m else 99):
+        rs = sorted(bym[m], key=lambda r: (-r["mdiff"], r["nm"]))
+        lis = "".join(f'<li><a href="../../areas/{r["key"]}/?ym={next(f"{y}-{mm:02d}" for y, mm in mons if mm == m)}"><span class="yj-n">{esc(r["nm"])}</span>'
+                      f'<span class="yj-v">{("高い" + str(r["high"]) + "月より約" + format(r["mdiff"], ",") + "円安い") if r["high"] and r["mdiff"] >= 1000 else "月による差が小さい"}</span></a></li>' for r in rs)
+        lst += f'<h3 class="gr-h">{m}月がいちばん安いエリア（{len(rs)}）</h3><ul class="yj-l">{lis}</ul>'
+    body = (ans + msec + f'<section class="rsec"><h2>いちばん安い月ごとの、エリア</h2><p class="rlead">差は、いちばん高い月とくらべた宿代（2名・宿ごとの月のいちばん安い日の真ん中の値）。押すと、その月の安い日と宿が見られます。</p>{lst}'
+            f'<p class="gd-next"><a href="../../areas/">地方ごとのエリア一覧（安い月と最安値）を見る →</a></p></section>')
+    s0 = f"{mons[0][1]}月〜{mons[-1][1]}月"
+    fine = (f'<p class="fine dt-fine">比べ方：楽天トラベルの、2名1室・1泊2食付き（街のエリアは1泊朝食付き）の、その日いちばん安いプラン（税込）。掲載している口コミ★4.3以上の宿の、'
+            f'この先半年（{s0}・年末年始は除く）の料金で、宿ごとの「その月のいちばん安い日」の真ん中の値をエリアごとにくらべています。'
+            f'{TODAY.year}年{TODAY.month}月{TODAY.day}日に計算・毎日計算しなおしています。料金が出ている宿が少ない月はくらべていません。</p>')
+    _t = f"国内旅行が安い時期はいつ？エリア別の安い月（{s0}）｜{len(_yr)}エリアを毎日比較｜YASUMIBI"
+    _d = (f"国内旅行の宿がいちばん安い月を、全国{len(_yr)}エリアの口コミ★4.3以上の宿の料金でくらべました。いちばん安い月がもっとも多いのは{top_m}月。"
+          f"エリアごとの安い月と高い月を一覧に。楽天トラベルの料金から毎日更新。")
+    write("yasui-jiki", page("yasui-jiki", "hakone", "hakone-fuji-ship.jpg", "全国・データ", "国内旅行が安い時期はいつ？（エリア別）",
+          f"全国{len(_yr)}エリアの宿の料金を、この先半年（{s0}）の月ごとにくらべました。", body, "",
+          place="全国", place_href="areas/", title=_t, desc=_d, fine=fine, cover_sm=True, cover_alt="箱根の風景"))
+    made.append("yasui-jiki")
+    print("yasui-jiki", len(_yr), "top", top_m, top_n, mrow)
 
 print("specials built", made)
