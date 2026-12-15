@@ -126,14 +126,15 @@ def bars(rows, fmt=yen):
     return f'<ul class="wl">{out}</ul>'
 
 
-def cover(img, alt=""):
+def cover(img, alt="", sm=False):
     if not img or not os.path.exists(f"{OUT}/assets/img/{img}"): return ""
     c = CREDITS.get(img)
     cr = f'<span class="cv-cr">写真：{esc(c["artist"] or "Wikimedia Commons")}（{esc(c["license"])}・Wikimedia Commons{"・" + esc(c["edit"]) if c.get("edit") else ""}）</span>' if c else ""
+    if sm: return f'<figure class="cv sm">{cover_img("../../", img, alt, wide=True)}{cr}</figure>'   # 細い写真（3:1。答えを最初の1画面に）
     return f'<figure class="cv">{cover_img("../../", img, alt)}{cr}</figure>'
 
 
-def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=None, title=None, desc=None, robots="index,follow", fine=None):
+def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=None, title=None, desc=None, robots="index,follow", fine=None, cover_sm=False, cover_alt=None):
     base = "../../"
     v = ver("site.css"), ver("hotel.css"), ver("top.css", "otoku.css", "rank.css")
     place = place or AREA_JA[area]; place_href = place_href or f"areas/{area}/"
@@ -162,7 +163,7 @@ def page(slug, area, img, eyebrow, h1, lead, body, note, place=None, place_href=
 {site_header(base, "features")}
 <main class="gin ok rkp sp">
   <nav class="crumb" aria-label="現在地">{crumb}</nav>
-  {cover(img, "" if "全国" in place else f"{place}の風景")}
+  {cover(img, cover_alt if cover_alt is not None else ("" if "全国" in place else f"{place}の風景"), cover_sm)}
   <header class="ok-hd"><p class="sp-eb">特集｜{esc(eyebrow)}</p><h1>{esc(h1)}</h1>{lines(lead, "ld")}</header>
   {body}
   <a class="c-apply" href="{base}{place_href}">{esc(place)}のほかのランキングを見る</a>
@@ -1008,9 +1009,13 @@ if len(_per) >= 100:
     _t = f"土曜と平日で、宿代はいくら違う？（2027年版）｜土曜は約{_man(G)}高い｜YASUMIBI"
     _d = (f"口コミ★4.3以上の宿{len(gs):,}軒の料金で比べると、土曜泊はその週のいちばん安い平日より約{_man(G)}（約{round((R - 1) * 100)}%）高い。"
           f"1万円以上違う宿は{big * 100:.0f}%。土曜→日曜にずらすと約{_man(S_)}安い。エリア別の差も、毎日の料金から計算しています。")
-    write("doyou-heijitsu", page("doyou-heijitsu", "hakone", None, "全国・データ", "土曜と平日で、宿代はいくら違う？（2027年版）",
+    import listdata as _L
+    _img = next((_L.AREA_IMG[k] for a, v, n, k in ar if _L.AREA_IMG.get(k)), "hakone-fuji-ship.jpg")   # 差がいちばん大きいエリアの写真（無ければ次のエリア）
+    _ia = next((a for a, v, n, k in ar if _L.AREA_IMG.get(k)), "箱根")
+    write("doyou-heijitsu", page("doyou-heijitsu", "hakone", _img, "全国・データ", "土曜と平日で、宿代はいくら違う？（2027年版）",
           f"全国の口コミ★4.3以上の宿{len(gs):,}軒で、土曜泊とその週の平日を比べました。", body, "",
-          place="全国", place_href="ranking/", title=_t, desc=_d, fine=fine))
+          place="全国", place_href="ranking/", title=_t, desc=_d, fine=fine,
+          cover_sm=os.environ.get("DATA_COVER", "B") == "B", cover_alt=f"{_ia}の風景"))
     made.append("doyou-heijitsu")
     print("data youbi", len(gs), "G", G, "R", R, "S", S_, "big", big, "areas", len(ar), ar[:3], "sats", len(_sats), s0, s1)
 
