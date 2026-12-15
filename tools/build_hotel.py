@@ -100,7 +100,7 @@ import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__
 from common import summary_rows, is_b, plan_s, plan_l, COND_PLAN, usual_price, is_hc, place_of, lowest_upcoming, WD_JA, summary_text, ev_bar_line
 from common import CARD_CAMP, CARD_BONUS, camp_html, camp_live, camp_ok
 from common import FETCHED, PRH, fa_label, fa_range, PRICE_NOTE, TODAY
-from common import AREAS
+from common import AREAS, gw_link
 from tagarea import pages_for_hotel
 from common import tabbar, footer, site_header, og_meta, load_area, logo_html, CARD_AFF, SLUG, jan_min, MONTHS, DEFAULT_YM, KY, KM, ASOF_BY_AREA, ASOF, AREA_JA, month_prices
 AREA = load_area()
@@ -309,6 +309,15 @@ for meta in AREA["hotels"]:
     if _rows and _all:
         _rows = [("料金の幅", f"¥{min(_all):,}〜¥{max(_all):,}<small class=\"kv-s\">この先半年・2名{PS}</small>")] + _rows
     _dl = lambda d: f"{d.month}/{d.day}({WD_JA[d.weekday()]})"
+    # GWの行（2026/12/15）：この宿のGW（4/29〜5/8の夜）でいちばん安い夜 → エリア×GWのページ（無ければ全国のGW）。宿は3か月以上前から選ぶので、GWまで出す
+    _gl = gw_link(meta["area"])
+    if _rows and _gl:
+        _gv = [(int(PRH.get(str(meta["no"]), {}).get((datetime.date(2027, 4, 29) + datetime.timedelta(days=i)).isoformat(), 0) or 0),
+                datetime.date(2027, 4, 29) + datetime.timedelta(days=i)) for i in range(10)]
+        _gv = [x for x in _gv if x[0] and x[1] > TODAY]
+        if _gv:
+            _gp, _gd = min(_gv, key=lambda x: (x[0], x[1]))
+            _rows = _rows + [("GWでいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の夜ごとの宿代 ›</small></a>')]
     _ml = ""
     for mm in months:
         fs = _fut(mm)

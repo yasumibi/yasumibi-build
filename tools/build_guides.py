@@ -615,8 +615,7 @@ def area_nights(n0, n1, top=12):
 GW_N0, GW_N1 = dt.date(2027, 4, 29), dt.date(2027, 5, 8)
 GW_CORE = [dt.date(2027, 5, 1), dt.date(2027, 5, 2), dt.date(2027, 5, 3), dt.date(2027, 5, 4)]   # 5連休の中の、混む夜
 # エリア×GWのページ（/renkyu/2027/gw/<エリア>/。tools/build_gw_area.py が作る）
-AREAS_GW = ["hakone", "atami", "ito", "kusatsu", "karuizawa", "kyoto", "osaka", "kobe", "tokyo", "arima",
-            "kinosaki", "shirahama", "iseshima", "gero", "takayama", "kanazawa", "yufuin", "beppu", "sapporo", "onna"]
+from common import AREAS_GW
 
 
 def area_gw_rows(nos, n0=GW_N0, n1=GW_N1, need=8):
@@ -897,7 +896,7 @@ def kisetsu_page(cfg):
                  f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>')
     other = next(c for c in KISETSU if c is not cfg)
     secs += (f'<nav class="rp-nx" aria-label="ほかのページ"><a class="pv" href="../{other["slug"]}/">{esc(other["nm"])}の宿代</a>'
-             f'<a class="hb" href="{base}renkyu/2027/">2027年の連休カレンダー</a></nav>')
+             f'<a class="hb" href="{base}renkyu/2027/">2027年の連休カレンダー</a><a class="nx" href="{base}renkyu/2027/gw/">GWの宿代 ›</a></nav>')
     sl = "・".join(f"{x.month}/{x.day}" for x in sats)
     fine = (f'<p class="fine">※ふだんの土曜＝{"この期間の" if cfg["grid"] else "この期間の前後の、"}祝日や連休にかからない土曜（{sl}）。宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
             f'掲載している口コミ★4.3以上の宿（2名1泊2食付き・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')

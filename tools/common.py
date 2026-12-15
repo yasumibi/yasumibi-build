@@ -805,10 +805,25 @@ RENKYU_NEAR = [("nenmatsu-2026", "年末年始", _dt.date(2026, 12, 26), _dt.dat
                ("nenmatsu", "年末年始", _dt.date(2027, 12, 29), _dt.date(2028, 1, 3))]
 
 
+# エリア×GWのページがあるエリア（/renkyu/2027/gw/<エリア>/。build_guides.py・build_gw_area.py もこれを使う）2026/12/15
+AREAS_GW = ["hakone", "atami", "ito", "kusatsu", "karuizawa", "kyoto", "osaka", "kobe", "tokyo", "arima",
+            "kinosaki", "shirahama", "iseshima", "gero", "takayama", "kanazawa", "yufuin", "beppu", "sapporo", "onna"]
+GW_FROM, GW_TO = _dt.date(2027, 1, 5), _dt.date(2027, 5, 9)   # この間は「近い連休」の入口をGWにする（宿は3か月以上前から選ぶため。2026/12/15 本人）
+
+
+def gw_link(area=None):
+    """GWのページ（エリア×GWがあればそのエリア）：dict(url, nm)。GWが終わったら None"""
+    if TODAY > GW_TO: return None
+    if area in AREAS_GW: return dict(url=f"renkyu/2027/gw/{area}/", nm=f"{AREA_JA.get(area, area)}のゴールデンウィーク")
+    return dict(url="renkyu/2027/gw/", nm="ゴールデンウィーク")
+
+
 def renkyu_near(out, today=None):
     """いちばん近い（まだ終わっていない）連休のページ。ページがないときは None。
     返り値：dict(slug, nm, label「年末年始（12/26〜1/4）」, url「renkyu/2027/<slug>/」)"""
     t = today or TODAY
+    if GW_FROM <= t <= GW_TO and os.path.isfile(f"{out}/renkyu/2027/gw/index.html"):
+        return dict(slug="gw", nm="ゴールデンウィーク", label="ゴールデンウィーク（4/29〜5/9）", url="renkyu/2027/gw/")
     for s, nm, a, b in RENKYU_NEAR:
         if b >= t and os.path.isfile(f"{out}/renkyu/2027/{s}/index.html"):
             rg = f"{a.month}/{a.day}" + (f"〜{b.month}/{b.day}" if b != a else "")
