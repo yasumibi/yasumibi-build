@@ -1,5 +1,5 @@
 """街のエリアの「◯◯のホテルが高い日・安い日 2027」（/takai-hi/<エリア>/）。2026/12/15 試し。
-まだ公開しない：noindex・リンクなし・サイトマップに入れない・publish.yml にも入れていない。
+公開（12/15 本人OK）：毎日の公開の流れで作り直す。条件から外れた街のページは消す（エリアページからのリンクも自動で消える）。
 高い日の決め方は find_high_days.py（前後3週の同じ曜日の1.35倍以上。前後がそろわない夜は案A）。
 """
 import os, sys, statistics, datetime as dt
@@ -19,8 +19,7 @@ WD = "月火水木金土日"
 D1 = dt.timedelta(days=1)
 
 # ページを作るのは街のエリアだけ（2026/12/15 本人OK）。リゾート・観光地は季節で上がるのでエリアページの「安い時期」で答える
-NOT_CITY = {"onna", "chatan", "miyako", "ishigaki", "imabari", "kurashiki", "kamakura", "izumo", "maihama"}
-MIN_JUDGED = 100      # 判定できた夜がこれより少ないエリアは作らない（料金が出ている宿が少ない）
+NOT_CITY, MIN_JUDGED = F.NOT_CITY, F.MIN_JUDGED   # 判定できた夜がこれより少ないエリアは作らない（料金が出ている宿が少ない）
 
 
 # 高い日と同じ時期の催し（日程を公式・報道で確かめたものだけ。理由とは書かず「同じ時期」と書く）。2026/12/15
@@ -31,7 +30,7 @@ EVENTS = [
     (None, dt.date(2027, 3, 11), dt.date(2027, 3, 12), "国公立大学の入試（後期日程は3/12から）と同じ時期", "https://www.mext.go.jp/content/20260928-mxt_daigakuc02-000052178_5-9.pdf"),
     ({"kumamoto"}, dt.date(2027, 2, 20), dt.date(2027, 2, 21), "熊本城マラソン（2/21）と同じ時期", "https://kumanichi.com/articles/1976787"),
 ]
-LONG = 5   # 5夜以上つづく高い日は「高い時期」と書く（花見・春休みなど、その日だけではない上がり方。2026/12/15）
+LONG = F.LONG   # 5夜以上つづく高い日は「高い時期」と書く（花見・春休みなど、その日だけではない上がり方。2026/12/15）
 
 
 def event_of(area, s):
@@ -117,7 +116,6 @@ def build(area):
     d_ = f"{nm}のホテルの宿代が、ふだんの同じ曜日より高くなる日と、安い日。口コミ★4.3以上の宿の楽天トラベルの料金から、毎日計算しています。"
     path = f"takai-hi/{area}/"
     s = page(path, t, d_, "高い日・安い日", body, "../../")
-    s = s.replace('<meta name="robots" content="index,follow">', '<meta name="robots" content="noindex,nofollow">')   # まだ公開しない
     s = s.replace('<span aria-hidden="true">›</span><span>高い日・安い日</span>', f'<span aria-hidden="true">›</span><a href="../../areas/{area}/">{esc(nm)}</a><span aria-hidden="true">›</span><span>高い日・安い日</span>', 1)
     os.makedirs(f"{OUT}/{path}", exist_ok=True)
     open(f"{OUT}/{path}index.html", "w", encoding="utf-8").write(s)
@@ -125,10 +123,15 @@ def build(area):
 
 
 if __name__ == "__main__":
+    import shutil
     made = []; skipped = []
     for a in F.city_areas():
         if a in NOT_CITY: continue
         r = build(a)
         (made if r else skipped).append(r or a)
+    keep = {r["area"] for r in made}
+    if os.path.isdir(f"{OUT}/takai-hi"):
+        for x in os.listdir(f"{OUT}/takai-hi"):
+            if os.path.isdir(f"{OUT}/takai-hi/{x}") and x not in keep: shutil.rmtree(f"{OUT}/takai-hi/{x}")   # 高い日がなくなった街
     for r in made: print("takai", r["nm"], r["judged"], r["high"], r["top"][0], r["top"][1], round(r["top"][2], 2), "hotels", r["hotels"])
     print("skipped", skipped)

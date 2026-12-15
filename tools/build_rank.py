@@ -19,6 +19,9 @@ ONSEN = {"hakone", "atami", "kusatsu", "yufuin", "beppu", "arima", "kinosaki", "
          "shiobara", "hanamaki", "bandaiatami", "iizaka", "higashiyama", "tsukioka", "unazuki", "awara", "nozawa", "hirugami", "izunagaoka",
          "yumura", "misasa", "kaike", "tamatsukuri", "yubara", "kirishima", "tokachigawa", "yunoyama", "nagato", "yuda", "tsuetate", "totsukawa"}   # 検索で上位（2026/10/29時点で2位）。タイトルを変えずに様子を見るエリア
 from common import renkyu_near
+import find_high_days as _FH
+_TAKAI = _FH.pages() if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_takai.py")) else {}
+TAKAI_STYLE = os.environ.get("YB_TAKAI_STYLE", "B")
 from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
                     month_prices, ASOF_BY_AREA, ASOF, TODAY)
@@ -240,6 +243,12 @@ for a in AREAS:
         _b = _af["best"]; _d = _b["d"]
         _rows.append(("いちばん安い日", f'{_d.month}/{_d.day}({WD_JA[_d.weekday()]})泊・{_yen(_b["v"])}（{_b["name"]}）'))
     _tbl = ('<dl class="asum">' + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in _rows) + "</dl>") if len(_rows) >= 3 else ('<ul class="cond">' + "".join(f"<li>{esc(t.rstrip('。'))}</li>" for t in _as) + "</ul>")
+    # 街の「ホテルが高い日・安い日」へ（2026/12/15）。案A：最初の1画面の下に1行／案B：このまとめの表に1行
+    _tk = _TAKAI.get(a["key"])
+    if _tk:
+        _tr = f'{_tk["a"].month}/{_tk["a"].day}({WD_JA[_tk["a"].weekday()]})' + (f'〜{_tk["b"].month}/{_tk["b"].day}({WD_JA[_tk["b"].weekday()]})' if _tk["b"] != _tk["a"] else "")
+        if TAKAI_STYLE == "B" and _tbl.startswith('<dl class="asum">'):
+            _tbl = _tbl[:-len("</dl>")] + f'<dt>{_tk["kind"]}</dt><dd><a class="tk-l" href="{base}takai-hi/{a["key"]}/">{_tr}（ふだんの約{_tk["r"]:.1f}倍）›</a></dd></dl>'
     _sum = (f'<section class="hsum" aria-labelledby="asum-h"><h2 id="asum-h">{esc(alab)}の安い時期のまとめ</h2>{_tbl}'
             f'<small>{TODAY.month}/{TODAY.day}時点の楽天トラベルの料金（★4.3以上の{len(nos)}軒・2名{plan_s(a['key'])}・税込）から。差は宿ごとの料金の中央値です。「土曜より安い日」は、宿ごとの土曜の料金と、その宿のいちばん安い日との差（3連休の日曜・年末年始は除く）。毎日更新します。</small></section>') if _as else ""
     # 最初の1画面：日にちで変わる額と、比べている条件（2026/11/20 案3）。差が1万円未満のエリアは「変わりにくい」文面に
@@ -261,6 +270,9 @@ for a in AREAS:
     if _rn:
         _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い夜は？'
                 f'<small>全国の宿の、夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
+    if _tk and TAKAI_STYLE == "A":
+        _ag += (f'<p class="rp-near"><a href="{base}takai-hi/{a["key"]}/"><span>{esc(nm)}のホテルが高い日：{_tr}（ふだんの約{_tk["r"]:.1f}倍）'
+                f'<small>高い日・安い日を、ふだんの同じ曜日とくらべて</small></span><span aria-hidden="true">›</span></a></p>')
     _ym = L.pick_ym(_af.get("lows"))
     body = _ag + _sum + L.list_section(a["key"], base, ym=_ym)
     # 下のランキングも、一覧と同じ月の料金で比べる（2026/12/1。一覧はエリアの安い月で開くため）

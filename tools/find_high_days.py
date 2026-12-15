@@ -97,5 +97,29 @@ def main():
     print("high days", len(rows), "areas", len(summary), "normal", sum(s["high"] for s in summary), "edge", EDGE)
 
 
+# ページ（/takai-hi/<エリア>/）を作る街：街のエリアだけ・判定できた夜が100以上・ふだんの日の高い日が1日以上（2026/12/15 本人OK）
+NOT_CITY = {"onna", "chatan", "miyako", "ishigaki", "imabari", "kurashiki", "kamakura", "izumo", "maihama"}
+MIN_JUDGED = 100
+LONG = 5   # 5夜以上つづく高い日は「高い時期」
+
+
+def pages():
+    """毎日の high_days.json から、ページを作る街と、いちばん高いかたまり {area: dict(a, b, r, kind)}。ファイルが無ければ空"""
+    try: j = json.load(open(f"{DATA}/events/high_days.json"))
+    except Exception: return {}
+    ok = {x["area"] for x in j["areas"] if x["area"] not in NOT_CITY and x["judged"] >= MIN_JUDGED and x["high"] >= 1}
+    out = {}
+    for a in ok:
+        ds = sorted((dt.date.fromisoformat(r["date"]), r["ratio"]) for r in j["high_days"] if r["area"] == a and r["kind"] == "ふだん")
+        st = []
+        for d, r in ds:
+            if st and (d - st[-1][-1][0]).days <= 1: st[-1].append((d, r))
+            else: st.append([(d, r)])
+        if not st: continue
+        top = max(st, key=lambda s: max(r for _, r in s))
+        out[a] = dict(a=top[0][0], b=top[-1][0], r=max(r for _, r in top), kind="高い時期" if len(top) >= LONG else "高い日")
+    return out
+
+
 if __name__ == "__main__":
     main()

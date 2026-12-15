@@ -62,6 +62,7 @@ jobs:
           python3 tools/build_tags.py
           python3 tools/build_favs.py
           python3 tools/build_specials.py
+          python3 tools/build_takai.py       # 街のホテルが高い日・安い日（find_high_days の結果から。サイトマップの前に）
           python3 tools/build_site.py        # サイトマップを作るので、特集のあとに
           python3 tools/build_top2.py
           python3 tools/build_search.py
