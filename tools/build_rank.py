@@ -246,7 +246,8 @@ for a in AREAS:
         _rows.append(("いちばん安い日", f'{_d.month}/{_d.day}({WD_JA[_d.weekday()]})泊・{_yen(_b["v"])}（{_b["name"]}）'))
     _tbl = ('<dl class="asum">' + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in _rows) + "</dl>") if len(_rows) >= 3 else ('<ul class="cond">' + "".join(f"<li>{esc(t.rstrip('。'))}</li>" for t in _as) + "</ul>")
     # まとめの表の「ゴールデンウィーク」の行を、エリア×GWのページへのリンクに（2026/12/15 回遊。今ある場所に入れる）
-    if a["key"] in AREAS_GW and gw_link(a["key"]):
+    _gl0 = gw_link(a["key"])
+    if _gl0 and _gl0["area"] and _gl0["slug"] == "gw":
         _tbl = re.sub(r"<dt>ゴールデンウィーク</dt><dd>([^<]*)</dd>", lambda m: f'<dt>ゴールデンウィーク</dt><dd><a class="tk-l" href="{base}renkyu/2027/gw/{a["key"]}/">{m.group(1)} ›</a></dd>', _tbl, count=1)
     # 街の「ホテルが高い日・安い日」へ（2026/12/15）。案A：最初の1画面の下に1行／案B：このまとめの表に1行
     _tk = _TAKAI.get(a["key"])
@@ -272,9 +273,10 @@ for a in AREAS:
                + f'</dl><p class="ag-c">条件：2名1室・{plan_l(a["key"])}の、その日いちばん安いプラン／★4.3以上の宿だけ／毎日更新</p></div>')
     # 最初の1画面の下に、いちばん近い連休のページへ1行（2026/12/15）
     _rn = renkyu_near(OUT)
-    if a["key"] in AREAS_GW and gw_link(a["key"]):   # エリア×GWのページがあるエリアは、今からGWへ（2026/12/15。宿は3か月以上前から選ぶ）
-        _ag += (f'<p class="rp-near"><a href="{base}renkyu/2027/gw/{a["key"]}/"><span>{esc(nm)}のゴールデンウィーク、宿がいちばん安い夜は？'
-                f'<small>4/29〜5/8の夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
+    _gl = gw_link(a["key"])
+    if _gl and _gl["area"]:   # エリア×大型連休のページがあるエリアは、そこへ（GW→お盆。2026/12/15。宿は3か月以上前から選ぶ）
+        _ag += (f'<p class="rp-near"><a href="{base}{_gl["url"]}"><span>{esc(_gl["nm"])}、宿がいちばん安い夜は？'
+                f'<small>{_gl["n0"].month}/{_gl["n0"].day}〜{_gl["n1"].month}/{_gl["n1"].day}の夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
     elif _rn:
         _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い夜は？'
                 f'<small>全国の宿の、夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')

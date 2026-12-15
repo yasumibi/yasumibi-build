@@ -612,8 +612,9 @@ def area_nights(n0, n1, top=12):
 
 
 # ---- GWページの「GWで安く泊まれるエリア」（2026/12/15）。エリアごとに、宿ごとの その夜 ÷ その宿のふだんの土曜 の真ん中の値
-GW_N0, GW_N1 = dt.date(2027, 4, 29), dt.date(2027, 5, 8)
-GW_CORE = [dt.date(2027, 5, 1), dt.date(2027, 5, 2), dt.date(2027, 5, 3), dt.date(2027, 5, 4)]   # 5連休の中の、混む夜
+from common import LONG_HOLI
+GW_N0, GW_N1 = LONG_HOLI[0]["n0"], LONG_HOLI[0]["n1"]
+GW_CORE = LONG_HOLI[0]["core"]   # 5連休の中の、混む夜
 # エリア×GWのページ（/renkyu/2027/gw/<エリア>/。tools/build_gw_area.py が作る）
 from common import AREAS_GW
 
@@ -632,29 +633,32 @@ def area_gw_rows(nos, n0=GW_N0, n1=GW_N1, need=8):
     return rows, sats
 
 
-def gw_rank():
-    """宿が8軒以上のエリアごとに：いちばん安い夜と割合、混む夜（5/1〜5/4）の平均の割合"""
+def gw_rank(h=None):
+    """宿が8軒以上のエリアごとに：いちばん安い夜と割合、混む夜（GWは5/1〜5/4）の平均の割合"""
+    h = h or LONG_HOLI[0]
     by = {}
-    for h in HOTELS: by.setdefault(h["area"], []).append(h["no"])
+    for x in HOTELS: by.setdefault(x["area"], []).append(x["no"])
     out = []
     for a, nos in by.items():
         if len(nos) < 8: continue
-        rows, _ = area_gw_rows(nos)
+        rows, _ = area_gw_rows(nos, h["n0"], h["n1"])
         ok = [x for x in rows if x["r"] is not None]
-        core = [x["r"] for x in ok if x["d"] in GW_CORE]
+        core = [x["r"] for x in ok if x["d"] in h["core"]]
         if not ok or len(core) < 3: continue
         lo = min(ok, key=lambda x: (x["r"], x["d"]))
         out.append(dict(area=a, lo=lo["d"], r=lo["r"], core=statistics.mean(core)))
     return out
 
 
-def gw_rank_html(base):
+def gw_rank_html(base, h=None):
     """GWで安く泊まれるエリア（2026/12/15 本人「ベストで」）：温泉地・観光地（1泊2食）と街（1泊朝食）を分ける。
     いっしょに並べると、出張が減ってGWに安くなる街のホテルが上を占めて、温泉地が見えなくなるため"""
-    rk = gw_rank()
+    h = h or LONG_HOLI[0]
+    rk = gw_rank(h)
     on = [x for x in rk if not is_b(x["area"])]; ct = [x for x in rk if is_b(x["area"])]
     if len(on) < 8: return ""
-    href = lambda a: (f"{a}/" if a in AREAS_GW else f"{base}areas/{a}/?ym=2027-05")
+    href = lambda a: (f"{a}/" if a in AREAS_GW and os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html") else f"{base}areas/{a}/?ym={h['ym']}")
+    cs = f"{h['core'][0].month}/{h['core'][0].day}〜{h['core'][-1].month}/{h['core'][-1].day}"
     def li(xs, f): return "".join(f'<li><a href="{href(x["area"])}"><span class="gr-n">{esc(AREA_JA.get(x["area"], x["area"]))}</span><span class="gr-v">{f(x)}</span></a></li>' for x in xs)
     v_lo = lambda x: f"{lab(x['lo'])}泊 <b>約{-round(x['r'] * 100)}%安い</b>"
     def v_co(x):
@@ -663,15 +667,15 @@ def gw_rank_html(base):
     lo8 = sorted(on, key=lambda x: (x["r"], x["area"]))[:8]
     co8 = sorted(on, key=lambda x: (x["core"], x["area"]))[:8]
     ct5 = sorted(ct, key=lambda x: (x["core"], x["area"]))[:5]
-    pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>GWの夜ごとの宿代</span></a></li>' for a in AREAS_GW)
-    return (f'<section class="rsec"><h2>GWで安く泊まれるエリア</h2>'
+    pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>{h["short"]}の夜ごとの宿代</span></a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
+    return (f'<section class="rsec"><h2>{h["short"]}で安く泊まれるエリア</h2>'
             f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜とくらべました。</p>'
             f'<h3 class="gr-h">温泉地・観光地：安い夜を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
-            f'<h3 class="gr-h">温泉地・観光地：5/1〜5/4の混む夜でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
-            + (f'<h3 class="gr-h">街のホテル：5/1〜5/4の混む夜でも、上がりにくい街</h3><ol class="gr-l">{li(ct5, v_co)}</ol>' if len(ct5) >= 3 else "")
+            f'<h3 class="gr-h">温泉地・観光地：{cs}の混む夜でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
+            + (f'<h3 class="gr-h">街のホテル：{cs}の混む夜でも、上がりにくい街</h3><ol class="gr-l">{li(ct5, v_co)}</ol>' if len(ct5) >= 3 else "")
             + f'<ul class="rlead ls"><li>割合は、エリアの宿ごとに、その夜の料金とふだんの土曜の料金をくらべた真ん中の値です</li>'
             f'<li>温泉地・観光地は1泊2食付き、街のホテルは1泊朝食付きの料金でくらべています</li></ul></section>'
-            f'<section class="rsec"><h2>エリアごとのGWのページ</h2><ul class="rp-ar">{pg}</ul></section>')
+            + (f'<section class="rsec"><h2>エリアごとの{h["short"]}のページ</h2><ul class="rp-ar">{pg}</ul></section>' if pg else ""))
 
 
 def rp_page(cfg, prev, nxt):
@@ -729,8 +733,9 @@ def rp_page(cfg, prev, nxt):
     arl = "".join(f'<li><a href="{base}areas/{a}/?ym={d:%Y-%m}">{esc(AREA_JA.get(a, a))}<span>{lab(d)}泊がいちばん安い</span></a></li>' for _, a, d, m in ar)
     ars = (f'<section class="rsec"><h2>エリアごとの、この連休でいちばん安い夜</h2><ul class="rp-ar">{arl}</ul>'
            f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>') if arl else ""
-    if cfg["slug"] == "gw":   # GWは、エリアのいちばん安い夜（12エリア）のかわりに「GWで安く泊まれるエリア」（2026/12/15）
-        ars = gw_rank_html(base) or ars
+    _lh = next((h for h in LONG_HOLI if h["slug"] == cfg["slug"]), None)
+    if _lh:   # GW・お盆は、エリアのいちばん安い夜（12エリア）のかわりに「◯◯で安く泊まれるエリア」（料金が8エリア以上そろったら。2026/12/15）
+        ars = gw_rank_html(base, _lh) or ars
     # データ特集へ（2026/12/15）
     if cfg["slug"] == "shunbun":   # 春分の日の連休 → 春休みのページへ（2026/12/15）
         ars += f'<p class="gd-next"><a href="{base}kisetsu/2027/haruyasumi/">春休み（3/20〜4/5）の、夜ごとの宿代を見る →</a></p>'

@@ -312,12 +312,12 @@ for meta in AREA["hotels"]:
     # GWの行（2026/12/15）：この宿のGW（4/29〜5/8の夜）でいちばん安い夜 → エリア×GWのページ（無ければ全国のGW）。宿は3か月以上前から選ぶので、GWまで出す
     _gl = gw_link(meta["area"])
     if _rows and _gl:
-        _gv = [(int(PRH.get(str(meta["no"]), {}).get((datetime.date(2027, 4, 29) + datetime.timedelta(days=i)).isoformat(), 0) or 0),
-                datetime.date(2027, 4, 29) + datetime.timedelta(days=i)) for i in range(10)]
+        _gv = [(int(PRH.get(str(meta["no"]), {}).get((_gl["n0"] + datetime.timedelta(days=i)).isoformat(), 0) or 0),
+                _gl["n0"] + datetime.timedelta(days=i)) for i in range((_gl["n1"] - _gl["n0"]).days + 1)]
         _gv = [x for x in _gv if x[0] and x[1] > TODAY]
         if _gv:
             _gp, _gd = min(_gv, key=lambda x: (x[0], x[1]))
-            _rows = _rows + [("GWでいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の夜ごとの宿代 ›</small></a>')]
+            _rows = _rows + [(f"{_gl['short']}でいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の夜ごとの宿代 ›</small></a>')]
     _ml = ""
     for mm in months:
         fs = _fut(mm)
