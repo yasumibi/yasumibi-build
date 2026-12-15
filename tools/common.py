@@ -786,3 +786,24 @@ def ev_bar_line():
         out.append(f'<a class="bev" hidden{attr} href="{camp_link(c["url"])}" target="_blank" rel="noopener sponsored" data-ev="{c["key"]}">'
                    f'<span class="t"><b>{c["name"].replace("楽天トラベル ", "")}</b>{c["short"]}{when}</span><span aria-hidden="true">›</span></a>')
     return ("".join(out) + _EV_JS) if out else ""
+
+
+# ---- 連休ごとのページ（/renkyu/2027/<slug>/）の入口：いちばん近い連休を1本だけ出す（2026/12/15）
+#      (slug, 呼び名, 表示する期間のはじめ, おわり)。おわりの日を過ぎたら、次の連休に切りかわる
+RENKYU_NEAR = [("nenmatsu-2026", "年末年始", _dt.date(2026, 12, 26), _dt.date(2027, 1, 4)),
+               ("seijin", "成人の日の3連休", _dt.date(2027, 1, 9), _dt.date(2027, 1, 11)),
+               ("kenkoku", "建国記念の日", _dt.date(2027, 2, 11), _dt.date(2027, 2, 11)),
+               ("tenno", "天皇誕生日", _dt.date(2027, 2, 23), _dt.date(2027, 2, 23)),
+               ("shunbun", "春分の日の3連休", _dt.date(2027, 3, 20), _dt.date(2027, 3, 22)),
+               ("gw", "ゴールデンウィーク", _dt.date(2027, 4, 29), _dt.date(2027, 5, 9))]
+
+
+def renkyu_near(out, today=None):
+    """いちばん近い（まだ終わっていない）連休のページ。ページがないときは None。
+    返り値：dict(slug, nm, label「年末年始（12/26〜1/4）」, url「renkyu/2027/<slug>/」)"""
+    t = today or TODAY
+    for s, nm, a, b in RENKYU_NEAR:
+        if b >= t and os.path.isfile(f"{out}/renkyu/2027/{s}/index.html"):
+            rg = f"{a.month}/{a.day}" + (f"〜{b.month}/{b.day}" if b != a else "")
+            return dict(slug=s, nm=nm, label=f"{nm}（{rg}）", url=f"renkyu/2027/{s}/")
+    return None

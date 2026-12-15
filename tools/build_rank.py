@@ -18,6 +18,7 @@ ONSEN = {"hakone", "atami", "kusatsu", "yufuin", "beppu", "arima", "kinosaki", "
          "nasu", "ikaho", "shima", "yugawara", "isawa", "yuzawa", "okuhida", "wakura", "dogo", "kurokawa", "ibusuki", "zao", "naruko",
          "shiobara", "hanamaki", "bandaiatami", "iizaka", "higashiyama", "tsukioka", "unazuki", "awara", "nozawa", "hirugami", "izunagaoka",
          "yumura", "misasa", "kaike", "tamatsukuri", "yubara", "kirishima", "tokachigawa", "yunoyama", "nagato", "yuda", "tsuetate", "totsukawa"}   # 検索で上位（2026/10/29時点で2位）。タイトルを変えずに様子を見るエリア
+from common import renkyu_near
 from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
                     month_prices, ASOF_BY_AREA, ASOF, TODAY)
@@ -255,6 +256,11 @@ for a in AREAS:
                f'<div><dt>1万円以上変わる宿</dt><dd>{_g["cnt"]}<small>／{_g["n"]}軒</small></dd></div>'
                + (f'<div><dt>安い時期</dt><dd>{_lo}</dd></div>' if _lo else "")
                + f'</dl><p class="ag-c">条件：2名1室・{plan_l(a["key"])}の、その日いちばん安いプラン／★4.3以上の宿だけ／毎日更新</p></div>')
+    # 最初の1画面の下に、いちばん近い連休のページへ1行（2026/12/15）
+    _rn = renkyu_near(OUT)
+    if _rn:
+        _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い夜は？'
+                f'<small>全国の宿の、夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
     _ym = L.pick_ym(_af.get("lows"))
     body = _ag + _sum + L.list_section(a["key"], base, ym=_ym)
     # 下のランキングも、一覧と同じ月の料金で比べる（2026/12/1。一覧はエリアの安い月で開くため）

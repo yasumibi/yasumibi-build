@@ -12,7 +12,7 @@ INFO = json.load(open(f"{ROOT}/data/hotel_info_20261021.json"))["hotels"]
 AFF = "589faade.b97f81b7.589faadf.010fa421"
 
 # slug/name map shared with build_hotel
-from common import SLUG
+from common import SLUG, renkyu_near
 from common import CARD_CAMP, card_extra, CARD_AFF
 import listdata as L
 
@@ -97,6 +97,12 @@ tag_html = ('<nav class="tgc tgc-top" aria-label="こだわりで探す"><span c
 TOP_N = 8   # トップの下に出す特集の数（残りは /features/ へ）
 _tx = [f for f in FEATURES if f[3] is None]; _ph = [f for f in FEATURES if f[3]]
 FEATURES = [x for pair in zip(_tx, _ph) for x in pair] + _tx[len(_ph):] + _ph[len(_tx):]   # 文字と写真を交互に
+# いちばん近い連休のページを、いつも先頭に（2026/12/15。連休が終わると次の連休に切りかわる）
+_rn = renkyu_near(OUT)
+if _rn:
+    FEATURES = [(_rn["url"], f'{_rn["nm"]}、宿がいちばん安い夜は？', "夜ごとの宿代を、ふだんの土曜とくらべて", None)] + FEATURES
+    TILE[_rn["url"]] = f'<span class="tile t-ren">{esc(_rn["nm"])}の<b>宿代</b></span>'
+    strip_html = fcard(*FEATURES[0]).replace("<li>", "<li data-pin>", 1) + strip_html   # トップの「テーマから探す」も、先頭に
 feat_html = "".join(fcard(*f) for f in FEATURES[:TOP_N])
 v1 = ver("site.css"); v2 = ver("hotel.css", "hotel.js"); v3 = ver("top.css", "top.js")
 
