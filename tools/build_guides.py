@@ -202,6 +202,14 @@ def shows_from(d):
     return f"{m // 12}年{m % 12 + 1}月" if m // 12 != TODAY.year else f"{m % 12 + 1}月"
 
 
+RP = [   # slug, 呼び名, 見出しの呼び名, 表に出す夜（はじめ, おわり）, 祝日の日（この連休を指す日）
+    dict(slug="nenmatsu-2026", nm="年末年始", h1="2026〜2027年の年末年始", key=dt.date(2026, 12, 31),
+         n0=dt.date(2026, 12, 26), n1=dt.date(2027, 1, 4), ym="2027-01"),
+    dict(slug="gw", nm="ゴールデンウィーク", h1="2027年のゴールデンウィーク", key=dt.date(2027, 5, 3),
+         n0=dt.date(2027, 4, 29), n1=dt.date(2027, 5, 8), ym="2027-05"),
+]
+
+
 def ev_section(e, base, i):
     o1, o2, o3 = e["opts"]
     gains = [o for o in (o1, o2, o3) if good(o, e["n"])]
@@ -228,6 +236,8 @@ def ev_section(e, base, i):
     else:
         hot = ""
     base_s = f"{e['n']}連休" if e["n"] >= 2 else "祝日"
+    pg = next((c for c in RP if e["a"] <= c["key"] <= e["b"] or any(o[0] <= c["key"] <= o[1] for o in e["opts"])), None)
+    if pg: hot += f'<p class="gd-next"><a href="{pg["slug"]}/">{esc(pg["nm"])}の夜ごとの宿代を見る →</a></p>'
     return f"""<section class="rsec rky gd-ev" id="e{e['a']:%m%d}">
   <h2><span class="rky-l">{esc(nm)}</span><span class="rky-n">{'最大' if bl else ''}{bn}連休</span></h2>
   <p class="rlead">{lab(e['a'])}〜{lab(e['b'])}｜そのままで<b>{base_s}</b>{f'。有給{len(bl)}日で<b>{bn}連休</b>' if bl else ''}</p>
@@ -473,6 +483,175 @@ def build_weekend():
     print("weekend built", sat0)
 
 
+# =====================================================================
+# ①-2 連休ごとのページ（2026/12/15 決定：連休ページの作り直し案）
+#   /renkyu/2027/<slug>/ 。「何連休？」の答えと、YASUMIBI にしかない「夜ごとの宿代（ふだんの土曜とくらべて）」を出す
+#   ふだんの土曜＝表に出す夜の前後にある、祝日でも連休でもない土曜（前2回・後2回。過ぎた日・料金がない日は、近い土曜で補う）
+#   1軒ずつ「その夜の料金 ÷ ふだんの土曜（4回の真ん中の値）」を出し、宿の真ん中の値を％で見せる
+# =====================================================================
+
+
+def plain_sat(d):
+    """祝日・年末年始・連休にかからない、ふつうの土曜（金曜も月曜も平日）"""
+    return d.weekday() == 5 and not hol(d) and not rest(d - day(1)) and not rest(d + day(2))
+
+
+def usual_sats(n0, n1):
+    """表の夜の前後の、ふつうの土曜を4回（料金が出ている日だけ）"""
+    has = lambda d: d > TODAY and WINDOW_START <= d <= WINDOW_END
+    bef = [n0 - day(i) for i in range(1, 120) if plain_sat(n0 - day(i)) and has(n0 - day(i))][:4]
+    aft = [n1 + day(i) for i in range(1, 120) if plain_sat(n1 + day(i)) and has(n1 + day(i))][:4]
+    pick = bef[:2] + aft[:2]
+    rest_ = sorted(bef[2:] + aft[2:], key=lambda d: min(abs((d - n0).days), abs((d - n1).days)))
+    while len(pick) < 4 and rest_: pick.append(rest_.pop(0))
+    return sorted(pick)
+
+
+def night_table(n0, n1):
+    sats = usual_sats(n0, n1)
+    nights = [n0 + day(i) for i in range((n1 - n0).days + 1)]
+    rows = []
+    for d in nights:
+        rs = []; ps = []; cnt = 0
+        for no in H:
+            p = price(no, d)
+            if not p: continue
+            cnt += 1; ps.append(p)
+            b = [price(no, s) for s in sats if price(no, s)]
+            if len(b) >= 2: rs.append(p / statistics.median(b))
+        r = statistics.median(rs) - 1 if len(rs) >= 30 else None
+        rows.append(dict(d=d, r=r, cnt=cnt, med=statistics.median(ps) if ps else 0))
+    return rows, sats
+
+
+def pct(r):
+    v = round(r * 100)
+    return "±0%" if v == 0 else (f"+{v}%" if v > 0 else f"−{-v}%")
+
+
+def nt_html(rows):
+    ok = [x for x in rows if x["r"] is not None]
+    lo = min(ok, key=lambda x: x["r"]) if ok else None
+    th = td = ""
+    for x in rows:
+        d = x["d"]
+        wk = " su" if d.weekday() == 6 or hol(d) else (" sa" if d.weekday() == 5 else "")
+        if x["r"] is None:
+            cls, v = " na", "—"
+        else:
+            cls = " lo" if x is lo else (" dn" if round(x["r"] * 100) < 0 else "")
+            v = pct(x["r"])
+        th += f'<th scope="col" class="{wk.strip()}">{d.month}/{d.day}<small>{WD[d.weekday()]}{"・祝" if hol(d) and not nyr(d) else ""}</small></th>'
+        td += f'<td class="{cls.strip()}">{v}</td>'
+    return (f'<div class="nt-w"><table class="nt"><caption class="sr">夜ごとの宿代（ふだんの土曜とくらべて）</caption>'
+            f'<thead><tr><th scope="row">泊まる夜</th>{th}</tr></thead><tbody><tr><th scope="row">ふだんの土曜とくらべて</th>{td}</tr></tbody></table></div>')
+
+
+def area_nights(n0, n1, top=12):
+    """エリアごとに、この連休でいちばん安い夜（宿の料金の真ん中の値がいちばん低い夜）"""
+    nights = [n0 + day(i) for i in range((n1 - n0).days + 1) if n0 + day(i) > TODAY]
+    by = {}
+    for no, h in H.items(): by.setdefault(h["area"], []).append(no)
+    out = []
+    for a, nos in by.items():
+        if len(nos) < 8: continue
+        best = None
+        for d in nights:
+            ps = [price(no, d) for no in nos if price(no, d)]
+            if len(ps) >= max(5, len(nos) // 3):
+                m = statistics.median(ps)
+                if best is None or m < best[1]: best = (d, m)
+        if best: out.append((len(nos), a, best[0], best[1]))
+    out.sort(reverse=True)
+    return out[:top]
+
+
+def rp_page(cfg, prev, nxt):
+    base = "../../../"
+    n0, n1 = cfg["n0"], cfg["n1"]
+    # 連休そのもの（休みのかたまり）と、有給の足し方（ハブと同じ計算）
+    ev = next(e for e in events() if e["a"] <= cfg["key"] <= e["b"] or any(o[0] <= cfg["key"] <= o[1] for o in e["opts"]))
+    rows, sats = night_table(n0, n1)
+    ok = [x for x in rows if x["r"] is not None]
+    lo = min(ok, key=lambda x: x["r"]) if ok else None
+    hi = max(ok, key=lambda x: x["r"]) if ok else None
+    opts = []; seen = set()
+    for o in ev["opts"]:
+        ln = (o[1] - o[0]).days + 1
+        if good(o, ev["n"]) and ln not in seen: seen.add(ln); opts.append(o)
+    nyr_note = any(nyr(ev["a"] + day(k)) for k in range(ev["n"]))
+    # 答えのまとめ
+    sm = f'<li>そのままで：<b>{ev["n"]}連休</b>（{lab(ev["a"])}〜{lab(ev["b"])}）{"　※12/29〜1/3がお休みの場合" if nyr_note else ""}</li>'
+    for o in opts:
+        sm += f'<li>有給{len(o[2])}日で：<b>{(o[1] - o[0]).days + 1}連休</b>（{lab(o[0])}〜{lab(o[1])}）</li>'
+    if lo is not None:
+        sm += (f'<li>宿がいちばん安い夜：<span class="kd-y">{lab(lo["d"])}</span> ふだんの土曜より<b>約{-round(lo["r"] * 100)}%安い</b></li>'
+               if lo["r"] < 0 else f'<li>宿がいちばん安い夜：<span class="kd-y">{lab(lo["d"])}</span>（ふだんの土曜と同じくらい）</li>')
+        if hi is not lo and hi["r"] > 0:
+            sm += f'<li>いちばん高い夜：{lab(hi["d"])} ふだんの土曜より約{round(hi["r"] * 100)}%高い</li>'
+    else:
+        sm += f'<li>宿の料金は<b>{shows_from(n0)}ごろ</b>から、ここに出ます</li>'
+    # 夜ごとの表
+    if ok:
+        mx = max(x["cnt"] for x in rows)
+        few = sorted([x for x in rows if x["cnt"] and x["cnt"] < mx * 0.8], key=lambda x: x["cnt"])[:3]
+        fewn = (f'<li>{"・".join(lab(x["d"]) for x in sorted(few, key=lambda x: x["d"]))}は、料金が出ている宿が少なめです（満室が多いと見られます）</li>' if few else "")
+        nt = (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
+              f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li>{fewn}</ul></section>')
+    else:
+        nt = f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2><p class="gd-soon">宿の料金は<b>{shows_from(n0)}ごろ</b>から、ここに出ます。</p></section>'
+    # 有給の足し方（ハブと同じカードの形）
+    best = max(opts, key=lambda o: ((o[1] - o[0]).days, -len(o[2]))) if opts else (ev["a"], ev["b"], [])
+    lv = "".join(f'<li><span class="k">有給{len(o[2])}日</span><b>{(o[1] - o[0]).days + 1}連休</b><span class="d">{lab(o[0])}〜{lab(o[1])}（休む日：{"・".join(lab(x) for x in o[2])}）</span></li>' for o in opts)
+    pl = (f'<section class="rsec gd-ev"><h2>有給の足し方</h2>{strip(best[0], best[1], set(best[2]))}'
+          + (f'<ul class="lv">{lv}</ul>' if lv else "")
+          + ('<p class="rnote2">※年末年始（12/29〜1/3）がお休みの会社の場合。</p>' if nyr_note else "") + "</section>")
+    # この連休で、いちばん安い夜（宿）
+    cr, inwin = cheapest_nights(n0, n1 + day(1), n=10)
+    hot = ('<section class="rsec"><h2>この連休で、いちばん安い夜（宿）</h2><p class="rlead">表の夜の中で、宿ごとにいちばん安い夜の料金です。</p><ol class="rl">'
+           + "".join(item(j + 1, no, d, p, base, "") for j, (p, d, no) in enumerate(cr)) + "</ol></section>") if cr else ""
+    # エリア別
+    ar = area_nights(n0, n1)
+    arl = "".join(f'<li><a href="{base}areas/{a}/?ym={d:%Y-%m}">{esc(AREA_JA.get(a, a))}<span>{lab(d)}泊がいちばん安い</span></a></li>' for _, a, d, m in ar)
+    ars = (f'<section class="rsec"><h2>エリアごとの、この連休でいちばん安い夜</h2><ul class="rp-ar">{arl}</ul>'
+           f'<p class="gd-next"><a href="{base}areas/">すべてのエリアを見る →</a></p></section>') if arl else ""
+    # ほかの連休へ
+    nav = '<nav class="rp-nx" aria-label="ほかの連休">'
+    if prev: nav += f'<a class="pv" href="../{prev["slug"]}/">‹ {esc(prev["nm"])}</a>'
+    nav += f'<a class="hb" href="../">2027年の連休カレンダー</a>'
+    if nxt: nav += f'<a class="nx" href="../{nxt["slug"]}/">{esc(nxt["nm"])} ›</a>'
+    nav += "</nav>"
+    sl = "・".join(f"{s.month}/{s.day}" for s in sats)
+    fine = (f'<p class="fine">※ふだんの土曜＝この連休の前後の、祝日や連休にかからない土曜（{sl}）。宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
+            f'掲載している口コミ★4.3以上の宿（2名1泊2食付き・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')
+    longest = max([ev["n"]] + [(o[1] - o[0]).days + 1 for o in opts])
+    body = f"""<header class="ok-hd"><h1>{esc(cfg["h1"])}、何連休？宿がいちばん安い夜は？</h1></header>
+<div class="rp-ans"><ul>{sm}</ul></div>
+{nt}
+{pl}
+{hot}
+{ars}
+{nav}
+{fine}"""
+    lo_t = f"いちばん安い夜は{lo['d'].month}/{lo['d'].day}" if lo is not None and lo["r"] < 0 else "宿がいちばん安い夜"
+    t = f"{cfg['h1']}は何連休？有給で最大{longest}連休・{lo_t}｜YASUMIBI"
+    dsc = (f"{cfg['h1']}は、そのままで{ev['n']}連休、有給を足すと最大{longest}連休。"
+           + (f"口コミ★4.3以上の宿がいちばん安い夜は{lab(lo['d'])}で、ふだんの土曜より約{-round(lo['r'] * 100)}%安い。" if lo is not None and lo["r"] < 0 else "")
+           + "夜ごとの宿代を、ふだんの土曜とくらべて毎日更新しています。")
+    path = f"renkyu/2027/{cfg['slug']}/"
+    s = page(path, t, dsc, cfg["nm"], body, base)
+    s = s.replace('<span aria-hidden="true">›</span><span>', f'<span aria-hidden="true">›</span><a href="../">2027年の連休</a><span aria-hidden="true">›</span><span>', 1)
+    write(path, s)
+    return dict(lo=lo, hi=hi, n=ev["n"], longest=longest, sats=sats)
+
+
+def build_renkyu_pages():
+    for i, cfg in enumerate(RP):
+        r = rp_page(cfg, RP[i - 1] if i else None, RP[i + 1] if i + 1 < len(RP) else None)
+        print("renkyu page", cfg["slug"], "lo", r["lo"] and (r["lo"]["d"], round(r["lo"]["r"] * 100)), "sats", r["sats"])
+
+
 build_2027()
+build_renkyu_pages()
 build_otoku_days()
 build_weekend()
