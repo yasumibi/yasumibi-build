@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
-        with: { repository: yasumibi/yasumibi-site, path: site }
+        with: { repository: yasumibi/yasumibi-site, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: site, sparse-checkout: "sitemap-*.xml", sparse-checkout-cone-mode: false }
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: python3 tools/indexnow.py --send-prefix "${{ inputs.prefixes }}"
