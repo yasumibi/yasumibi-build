@@ -59,6 +59,7 @@ jobs:
           python3 tools/build_rank.py
           python3 tools/build_renkyu.py
           python3 tools/build_guides.py
+          python3 tools/build_gw_area.py     # エリア×GWのページ（/renkyu/2027/gw/<エリア>/）
           python3 tools/build_tags.py
           python3 tools/build_favs.py
           python3 tools/build_specials.py

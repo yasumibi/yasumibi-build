@@ -1,0 +1,127 @@
+"""エリア×GWのページ（/renkyu/2027/gw/<エリア>/）。2026/12/15。
+「箱根のゴールデンウィーク、宿がいちばん安い夜は？」に答える。GWページ（/renkyu/2027/gw/）と同じ比べ方・色・注記。
+- 夜ごとの宿代：そのエリアの宿ごとに、その夜の料金 ÷ その宿のふだんの土曜（GWの前後の、祝日・連休にかからない土曜4回）。エリアの宿全体の真ん中の値
+- エリアの今の基準のまま（2食付き／街のエリアは朝食付き）。料金と比べられる宿が8軒未満の夜は「—」
+- GWページの「GWで安く泊まれるエリア」は build_guides.py の gw_rank（同じ計算）
+"""
+import os, sys, statistics, datetime as dt
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import OUT, TODAY, ASOF, AREA_JA, HOTELS, PRH, is_b, plan_l, cover_img
+
+_here = os.path.dirname(os.path.abspath(__file__))
+def _load(fn, stop):
+    src = open(f"{_here}/{fn}", encoding="utf-8").read(); src = src[:src.index(stop)]
+    g = {"__file__": f"{_here}/{fn}"}; exec(compile(src, fn, "exec"), g); return g
+G = _load("build_guides.py", "\nbuild_2027(")
+SP = _load("build_specials.py", "\nmade = []")
+page, lab, hol, esc, pct, usual_sats, rest = G["page"], G["lab"], G["hol"], G["esc"], G["pct"], G["usual_sats"], G["rest"]
+item, yen = SP["item"], SP["yen"]
+import listdata as L
+WD = "月火水木金土日"
+D1 = dt.timedelta(days=1)
+N0, N1 = dt.date(2027, 4, 29), dt.date(2027, 5, 8)      # GWページと同じ夜
+CORE = [dt.date(2027, 5, 1), dt.date(2027, 5, 2), dt.date(2027, 5, 3), dt.date(2027, 5, 4)]   # 混む夜（5連休の中）
+
+# ページを作るエリア（2026/12/15）：検索の表示が多いエリアと、GWの定番のエリアから20
+AREAS_GW = G["AREAS_GW"]   # build_guides.py と同じ一覧
+MIN = 8
+
+
+def nos_of(area): return [h["no"] for h in HOTELS if h["area"] == area]
+
+
+def area_rows(area):
+    nos = nos_of(area); sats = usual_sats(N0, N1); rows = []
+    d = N0
+    while d <= N1:
+        rs = []; cnt = 0
+        for no in nos:
+            p = int(PRH.get(str(no), {}).get(d.isoformat(), 0) or 0)
+            if not p: continue
+            cnt += 1
+            b = [int(PRH.get(str(no), {}).get(s.isoformat(), 0) or 0) for s in sats]; b = [x for x in b if x]
+            if len(b) >= 2: rs.append(p / statistics.median(b))
+        rows.append(dict(d=d, r=statistics.median(rs) - 1 if len(rs) >= MIN else None, cnt=cnt))
+        d += D1
+    return rows, sats
+
+
+def nt_html(rows):
+    ok = [x for x in rows if x["r"] is not None]
+    lo = min(ok, key=lambda x: (x["r"], x["d"])) if ok else None
+    th = td = ""
+    for x in rows:
+        d = x["d"]
+        wk = " su" if d.weekday() == 6 or hol(d) else (" sa" if d.weekday() == 5 else "")
+        if x["r"] is None: cls, v = " na", "—"
+        else:
+            cls = " lo" if x is lo else (" dn" if round(x["r"] * 100) < 0 else ""); v = pct(x["r"])
+        th += f'<th scope="col" class="{wk.strip()}">{d.month}/{d.day}<small>{WD[d.weekday()]}{"・祝" if hol(d) else ""}</small></th>'
+        td += f'<td class="{cls.strip()}">{v}</td>'
+    return (f'<div class="nt-w"><table class="nt"><caption class="sr">夜ごとの宿代（ふだんの土曜とくらべて）</caption>'
+            f'<thead><tr><th scope="row">泊まる夜</th>{th}</tr></thead><tbody><tr><th scope="row">ふだんの土曜とくらべて</th>{td}</tr></tbody></table></div>')
+
+
+def cover(area):
+    img = L.AREA_IMG.get(area)
+    if not img: return ""
+    return f'<figure class="cv sm">{cover_img("../../../../", img, f"{AREA_JA.get(area, area)}の風景", wide=True)}</figure>'
+
+
+def build(area, made):
+    nm = AREA_JA.get(area, area); base = "../../../../"
+    rows, sats = area_rows(area)
+    ok = [x for x in rows if x["r"] is not None]
+    if len(ok) < 5: return None
+    lo = min(ok, key=lambda x: (x["r"], x["d"])); hi = max(ok, key=lambda x: (x["r"], x["d"]))
+    say = lambda x: (f'ふだんの土曜より<b>約{-round(x["r"] * 100)}%安い</b>' if round(x["r"] * 100) < 0 else "ふだんの土曜と同じくらい")
+    sm = (f'<li>2027年のGW：<b>5/1(土)〜5/5(水)の5連休</b>（有給3日で最大11連休。<a href="../">GWの日程と有給の足し方</a>）</li>'
+          f'<li>{esc(nm)}の宿がいちばん安い夜：<span class="kd-y">{lab(lo["d"])}</span> {say(lo)}</li>')
+    if hi is not lo and round(hi["r"] * 100) > 0:
+        sm += f'<li>いちばん高い夜：{lab(hi["d"])} ふだんの土曜より約{round(hi["r"] * 100)}%高い</li>'
+    mx = max(x["cnt"] for x in rows)
+    few = sorted([x for x in rows if x["cnt"] and x["cnt"] < mx * 0.8 and (rest(x["d"]) or rest(x["d"] + D1))], key=lambda x: x["cnt"])[:3]
+    fewn = (f'<li>{"・".join(lab(x["d"]) for x in sorted(few, key=lambda x: x["d"]))}は、料金が出ている宿が少なめです（満室が多いと見られます）</li>' if few else "")
+    secs = (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
+            f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li>{fewn}</ul></section>')
+    # GWで、いちばん安い夜（宿）
+    rs = []
+    for no in nos_of(area):
+        if no not in SP["H"]: continue
+        pv = [(int(PRH.get(str(no), {}).get((N0 + D1 * i).isoformat(), 0) or 0), N0 + D1 * i) for i in range((N1 - N0).days + 1)]
+        pv = [x for x in pv if x[0] and x[1] > TODAY]
+        if pv:
+            p, d = min(pv, key=lambda x: (x[0], x[1])); rs.append((p, d, no))
+    rs.sort()
+    its = [item(i + 1, no, yen(p), f"いちばん安い夜 {lab(d)}", "", d) for i, (p, d, no) in enumerate(rs[:10])]
+    if its:
+        secs += (f'<section class="rsec"><h2>{esc(nm)}で、GWにいちばん安い夜（宿）</h2><p class="rlead">4/29〜5/8の夜で、宿ごとにいちばん安い夜の料金です。</p>'
+                 f'<ol class="rl">{"".join(its[:5])}</ol>'
+                 + (f'<details class="rmore"><summary>6位から見る</summary><ol class="rl">{"".join(its[5:])}</ol></details>' if len(its) > 5 else "")
+                 + f'<p class="gd-next"><a href="{base}areas/{area}/?ym=2027-05">{esc(nm)}の宿を、5月の安い日から見る →</a></p></section>')
+    oth = "".join(f'<li><a href="../{a}/">{esc(AREA_JA.get(a, a))}<span>GWの夜ごとの宿代</span></a></li>' for a in made if a != area)
+    secs += (f'<section class="rsec"><h2>ほかのエリアのGW</h2><ul class="rp-ar">{oth}</ul>'
+             f'<p class="gd-next"><a href="../">全国のGW（日程・有給の足し方・安く泊まれるエリア）→</a></p></section>')
+    sl = "・".join(f"{s.month}/{s.day}" for s in sats)
+    fine = (f'<p class="fine">※ふだんの土曜＝GWの前後の、祝日や連休にかからない土曜（{sl}）。{esc(nm)}の宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
+            f'掲載している口コミ★4.3以上の宿（2名1室・{plan_l(area)}・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')
+    body = (f'{cover(area)}<header class="ok-hd"><h1>2027年のゴールデンウィーク、{esc(nm)}の宿がいちばん安い夜は？</h1></header>'
+            f'<div class="rp-ans"><ul>{sm}</ul></div>{secs}{fine}')
+    t = f"{nm}のゴールデンウィーク2027、宿がいちばん安い夜は{lo['d'].month}/{lo['d'].day}｜夜ごとの宿代｜YASUMIBI"
+    dsc = (f"2027年のGW（5/1〜5/5）、{nm}の口コミ★4.3以上の宿がいちばん安い夜は{lab(lo['d'])}"
+           + (f"で、ふだんの土曜より約{-round(lo['r'] * 100)}%安い。" if lo["r"] < 0 else "。")
+           + "4/29〜5/8の夜ごとの宿代を、ふだんの土曜とくらべて毎日更新しています。")
+    path = f"renkyu/2027/gw/{area}/"
+    s = page(path, t, dsc, nm, body, base)
+    s = s.replace('<span aria-hidden="true">›</span><span>',
+                  f'<span aria-hidden="true">›</span><a href="{base}renkyu/2027/">2027年の連休</a><span aria-hidden="true">›</span><a href="../">ゴールデンウィーク</a><span aria-hidden="true">›</span><span>', 1)
+    os.makedirs(f"{OUT}/{path}", exist_ok=True)
+    open(f"{OUT}/{path}index.html", "w", encoding="utf-8").write(s)
+    return dict(area=area, lo=lo["d"], r=round(lo["r"] * 100), hi=hi["d"], hr=round(hi["r"] * 100), hotels=len(rs))
+
+
+if __name__ == "__main__":
+    made = [a for a in AREAS_GW if len([x for x in area_rows(a)[0] if x["r"] is not None]) >= 5]
+    for a in made:
+        r = build(a, made)
+        print("gw-area", r)
