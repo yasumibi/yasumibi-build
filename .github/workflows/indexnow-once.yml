@@ -1,0 +1,24 @@
+# IndexNow を手動で一度だけ送る（2026/12/15）。鍵を入れる前に公開したページなど、毎日の送信にのらないページを Bing などに知らせる
+name: IndexNow を手動で送る
+on:
+  workflow_dispatch:
+    inputs:
+      prefixes:
+        description: "送る場所（サイトマップのURLのうち、これで始まるもの。カンマ区切り）"
+        default: "renkyu/2027/,kisetsu/,takai-hi/,features/doyou-heijitsu/,features/yasui-jiki/"
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-site, path: site }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: python3 tools/indexnow.py --send-prefix "${{ inputs.prefixes }}"
+        env:
+          YB_OUT: ${{ github.workspace }}/site
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
