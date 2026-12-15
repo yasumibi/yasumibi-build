@@ -109,6 +109,10 @@ def build(area):
     from common import gw_link
     _gl = gw_link(area)   # GWへ（2026/12/15 回遊）
     if _gl: secs += f'<p class="gd-next"><a href="../../{_gl["url"]}">{esc(_gl["nm"])}、宿がいちばん安い夜は？ →</a></p>'
+    from common import takai_cards, AREAS as _AR
+    _rg = next((a.get("region", "") for a in _AR if a["key"] == area), "")
+    _tc = takai_cards("../../", exclude=area, near=_rg)   # ほかの街へ（2026/12/15 リンク元を足す。同じ地方を先に）
+    if _tc: secs += f'<section class="rsec"><h2>ほかの街の、ホテルが高い日・安い日</h2>{_tc}</section>'
     plan = "1泊朝食付き" if is_b(area) else "1泊2食付き"
     srcs = sorted({u for ar, a, b, t, u in EVENTS if any(event_of(area, x) == t for x in st)})
     fine = (f'<p class="fine">' + (f'催しの日程：' + "・".join(f'<a href="{u}" rel="noopener" target="_blank">出典{i + 1}</a>' for i, u in enumerate(srcs)) + '。' if srcs else "") + f'※高い日＝その夜の{esc(nm)}の宿代（料金が出ている宿の真ん中の値）が、前後3週の同じ曜日（祝日・連休をのぞく）の1.35倍以上の夜。'

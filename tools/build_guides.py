@@ -612,7 +612,7 @@ def area_nights(n0, n1, top=12):
 
 
 # ---- GWページの「GWで安く泊まれるエリア」（2026/12/15）。エリアごとに、宿ごとの その夜 ÷ その宿のふだんの土曜 の真ん中の値
-from common import LONG_HOLI
+from common import LONG_HOLI, takai_list
 GW_N0, GW_N1 = LONG_HOLI[0]["n0"], LONG_HOLI[0]["n1"]
 GW_CORE = LONG_HOLI[0]["core"]   # 5連休の中の、混む夜
 # エリア×GWのページ（/renkyu/2027/gw/<エリア>/。tools/build_gw_area.py が作る）
@@ -673,6 +673,7 @@ def gw_rank_html(base, h=None):
             f'<h3 class="gr-h">温泉地・観光地：安い夜を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
             f'<h3 class="gr-h">温泉地・観光地：{cs}の混む夜でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
             + (f'<h3 class="gr-h">街のホテル：{cs}の混む夜でも、上がりにくい街</h3><ol class="gr-l">{li(ct5, v_co)}</ol>' if len(ct5) >= 3 else "")
+            + (f'<p class="rlead gr-tk">GW以外で、街のホテルが高い日・安い日：' + "・".join(f'<a href="{base}takai-hi/{x["area"]}/">{esc(x["nm"])}</a>' for x in _tk) + '</p>' if (_tk := takai_list()) else "")
             + f'<ul class="rlead ls"><li>割合は、エリアの宿ごとに、その夜の料金とふだんの土曜の料金をくらべた真ん中の値です</li>'
             f'<li>温泉地・観光地は1泊2食付き、街のホテルは1泊朝食付きの料金でくらべています</li></ul></section>'
             + (f'<section class="rsec"><h2>エリアごとの{h["short"]}のページ</h2><ul class="rp-ar">{pg}</ul></section>' if pg else ""))

@@ -847,3 +847,28 @@ def renkyu_near(out, today=None):
             rg = f"{a.month}/{a.day}" + (f"〜{b.month}/{b.day}" if b != a else "")
             return dict(slug=s, nm=nm, label=f"{nm}（{rg}）", url=f"renkyu/2027/{s}/")
     return None
+
+
+def takai_list(exclude=None):
+    """「高い日・安い日」のページがある街（北から南へ）：[dict(area, nm, region, a, b, r, kind)]。2026/12/15 リンク元を足す用
+    毎日の high_days.json（公開の最初に作る）から決めるので、build_takai.py の作るページと同じになる"""
+    import find_high_days as _F
+    ro = ["北海道", "東北", "首都圏", "北関東", "関東・伊豆", "甲信越・北陸", "甲信", "北陸", "東海", "関西", "中国・四国", "中国", "四国", "九州", "沖縄"]   # 北から南へ
+    rg = {a["key"]: a.get("region", "") for a in AREAS}
+    pos = {a["key"]: i for i, a in enumerate(AREAS)}
+    out = [dict(area=k, nm=AREA_JA.get(k, k), region=rg.get(k, ""), **v) for k, v in _F.pages().items() if k != exclude]
+    out.sort(key=lambda x: (ro.index(x["region"]) if x["region"] in ro else 99, pos.get(x["area"], 999)))
+    return out
+
+
+def takai_cards(base, exclude=None, near=None):
+    """高い日・安い日のページへのリンク（.rp-ar の並び）。near＝この地方の街を先に"""
+    xs = takai_list(exclude)
+    if near: xs = [x for x in xs if x["region"] == near] + [x for x in xs if x["region"] != near]
+    def rng(x):
+        a, b = x["a"], x["b"]
+        return f"{a.month}/{a.day}" + (f"〜{b.month}/{b.day}" if b != a else "")
+    li = lambda ys: "".join(f'<li><a href="{base}takai-hi/{x["area"]}/">{x["nm"]}<span>{x["kind"]} {rng(x)}・約{x["r"]:.1f}倍</span></a></li>' for ys_ in [ys] for x in ys_)
+    if not xs: return ""
+    return (f'<ul class="rp-ar">{li(xs[:6])}</ul>'   # 6つだけ見せて、残りはたたむ（盛りすぎない）
+            + (f'<details class="rmore"><summary>ほかの{len(xs) - 6}の街を見る</summary><ul class="rp-ar">{li(xs[6:])}</ul></details>' if len(xs) > 6 else ""))
