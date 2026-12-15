@@ -21,6 +21,8 @@ ONSEN = {"hakone", "atami", "kusatsu", "yufuin", "beppu", "arima", "kinosaki", "
 from common import renkyu_near
 import find_high_days as _FH
 _TAKAI = _FH.pages() if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_takai.py")) else {}
+# 題を「◯◯の格安ホテル・旅館」の形にするエリア（2026/12/15。W47〜W50で「格安・安い」型の表示が多く、「安い時期」型の表示が0のエリアから10）
+KAKUYASU = {"ito", "takayama", "kobe", "hanamaki", "unazuki", "akiu", "yumura", "yugawara", "kamakura", "takachiho"}
 TAKAI_STYLE = os.environ.get("YB_TAKAI_STYLE", "A")   # 12/15 本人：まずは案A（最初の1画面の下に1行）。押された数を見て、案B（まとめの表に1行）に切りかえられる
 from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
@@ -324,6 +326,14 @@ for a in AREAS:
         title = (f"{ask}は{_lo}｜" + (f"{_wd}が安い" if _g["med"] >= 10000 and _wd else "土曜でも料金が変わりにくい" if _g["med"] < 10000 else f"★4.3以上{len(nos)}軒を毎日比較") + "｜YASUMIBI")
     else:
         title = f"{ask}・{'いちばん安い日' if is_b(a['key']) else '宿がいちばん安い日'}（神日）｜★4.3以上{len(nos)}軒・2名{plan_s(a['key'])}¥{min(_lows)[0]:,}〜｜YASUMIBI"
+    # 「◯◯ 格安ホテル」「◯◯ ホテル 安い」の表示が多く、「安い時期」の表示が少ないエリアだけ、題を検索の型に合わせる（2026/12/15 試し。2〜3週後に順位・クリックを比べる）
+    _kk = a["key"] in KAKUYASU and _lows
+    if _kk:
+        _kn = ask.replace("の安い時期", "").replace("が安い時期", "")
+        _kn = _kn[:-len("のホテル")] if _kn.endswith("のホテル") else _kn
+        _ki = "ホテル" if is_b(a["key"]) else "ホテル・旅館"
+        _p0, _d0 = min(_lows)
+        title = f"{_kn}の格安{_ki}｜★4.3以上で2名¥{_p0:,}〜・安い日つき｜YASUMIBI"
     # 検索結果の説明文に、答え（安い時期・いちばん安い日）を先に出す（2026/11/16。「◯◯ 安い時期」で表示されてもクリックされていなかった）
     if _g and _lo:   # 検索結果の説明文：答え（安い時期・曜日）→ 日にちで変わる額 → 比べた範囲（2026/11/30 案A）
         _sub = ask.replace("の安い時期", "").replace("が安い時期", "")   # 有馬温泉／仙台のホテル
@@ -339,8 +349,11 @@ for a in AREAS:
     else:
       desc = ("".join(_as[:2]) + f"★4.3以上の{len(nos)}軒の料金を毎日比べています。") if _as else \
            f"{alab}の★4.3以上・{plan_l(a['key'])}の宿{len(nos)}軒を、毎日の料金で比べて、月ごとにいちばん安い日（神日）を出しています。休みを、安い日に合わせるなら。"
+    if _kk:
+        desc = (f"{_kn}の格安{_ki}を、口コミ★4.3以上の{len(nos)}軒から安い順に。いちばん安いのは{_d0.month}/{_d0.day}({WD_JA[_d0.weekday()]})泊の2名¥{_p0:,}（{plan_l(a['key'])}・税込）。"
+                + (f"安い時期は{_lo}。" if _lo else "") + "楽天トラベルの料金で毎日更新。")
     crumb = f'<a href="{base}">ホーム</a><span aria-hidden="true">›</span><a href="{base}areas/">エリア</a><span aria-hidden="true">›</span><span>{esc(nm)}</span>'
-    write(f"{OUT}/areas/{a['key']}/index.html", page(f"areas/{a['key']}/", title, desc, crumb, esc(ask) if a["key"] not in KEEP_TITLE else f"{esc(nm)}の宿がいちばん安い日",
+    write(f"{OUT}/areas/{a['key']}/index.html", page(f"areas/{a['key']}/", title, desc, crumb, (f"{esc(_kn)}の格安{_ki}" if _kk else esc(ask)) if a["key"] not in KEEP_TITLE else f"{esc(nm)}の宿がいちばん安い日",
                                                     ("" if _as else f"{esc(nm)}の★4.3以上の宿{len(nos)}軒。宿ごとに、いちばん安い日（神日）がわかります。毎日更新。"), body, base, cover(a["key"], base), LJS(base), "areas"))
     if gap or pen: made.append((a, len(nos), gap[:1]))
     AREA_ROWS.append((a, len(nos), _af.get("lows") or []))
