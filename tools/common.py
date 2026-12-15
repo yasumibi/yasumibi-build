@@ -808,7 +808,7 @@ RENKYU_NEAR = [("nenmatsu-2026", "年末年始", _dt.date(2026, 12, 26), _dt.dat
 # エリア×GWのページがあるエリア（/renkyu/2027/gw/<エリア>/。build_guides.py・build_gw_area.py もこれを使う）2026/12/15
 AREAS_GW = ["hakone", "atami", "ito", "kusatsu", "karuizawa", "kyoto", "osaka", "kobe", "tokyo", "arima",
             "kinosaki", "shirahama", "iseshima", "gero", "takayama", "kanazawa", "yufuin", "beppu", "sapporo", "onna"]
-GW_FROM, GW_TO = _dt.date(2027, 1, 5), _dt.date(2027, 5, 9)   # この間は「近い連休」の入口をGWにする（宿は3か月以上前から選ぶため。2026/12/15 本人）
+GW_FROM, GW_TO = _dt.date(2026, 12, 15), _dt.date(2027, 5, 9)   # この間は「近い連休」の入口をGWにする（宿は3か月以上前から選ぶため。年末年始の宿探しはもう終わっている。2026/12/15 本人）
 
 
 def gw_link(area=None):
