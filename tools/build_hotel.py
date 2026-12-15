@@ -307,7 +307,7 @@ for meta in AREA["hotels"]:
     _all = [v for mm in months for _, v in _fut(mm)]
     # ④ まとめに「この先半年の料金」：宿名＋料金・値段で探す人に、幅で答える
     if _rows and _all:
-        _rows = [("この先半年の料金", f"¥{min(_all):,}〜¥{max(_all):,}（2名{PS}）")] + _rows
+        _rows = [("料金の幅", f"¥{min(_all):,}〜¥{max(_all):,}<small class=\"kv-s\">この先半年・2名{PS}</small>")] + _rows
     _dl = lambda d: f"{d.month}/{d.day}({WD_JA[d.weekday()]})"
     _ml = ""
     for mm in months:
