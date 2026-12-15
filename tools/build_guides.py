@@ -205,6 +205,11 @@ def shows_from(d):
 RP = [   # slug, 呼び名, 見出しの呼び名, 表に出す夜（はじめ, おわり）, 祝日の日（この連休を指す日）
     dict(slug="nenmatsu-2026", nm="年末年始", h1="2026〜2027年の年末年始", key=dt.date(2026, 12, 31),
          n0=dt.date(2026, 12, 26), n1=dt.date(2027, 1, 4), ym="2027-01"),
+    # 優先2（12/15）：表に出す夜は、有給を足していちばん長くなる連休の、はじめの夜から最後の前の夜まで（n0・n1 を書かないとき）
+    dict(slug="seijin", nm="成人の日", h1="2027年の成人の日", key=dt.date(2027, 1, 11)),
+    dict(slug="kenkoku", nm="建国記念の日", h1="2027年の建国記念の日", key=dt.date(2027, 2, 11)),
+    dict(slug="tenno", nm="天皇誕生日", h1="2027年の天皇誕生日", key=dt.date(2027, 2, 23)),
+    dict(slug="shunbun", nm="春分の日", h1="2027年の春分の日", key=dt.date(2027, 3, 21)),
     dict(slug="gw", nm="ゴールデンウィーク", h1="2027年のゴールデンウィーク", key=dt.date(2027, 5, 3),
          n0=dt.date(2027, 4, 29), n1=dt.date(2027, 5, 8), ym="2027-05"),
 ]
@@ -493,6 +498,7 @@ def build_weekend():
 
 def plain_sat(d):
     """祝日・年末年始・連休にかからない、ふつうの土曜（金曜も月曜も平日）"""
+    if (d.month == 12 and d.day >= 20) or (d.month == 1 and d.day <= 6): return False   # 年末年始の前後は、ふだんの土曜にしない
     return d.weekday() == 5 and not hol(d) and not rest(d - day(1)) and not rest(d + day(2))
 
 
@@ -568,20 +574,26 @@ def area_nights(n0, n1, top=12):
 
 def rp_page(cfg, prev, nxt):
     base = "../../../"
-    n0, n1 = cfg["n0"], cfg["n1"]
     # 連休そのもの（休みのかたまり）と、有給の足し方（ハブと同じ計算）
     ev = next(e for e in events() if e["a"] <= cfg["key"] <= e["b"] or any(o[0] <= cfg["key"] <= o[1] for o in e["opts"]))
+    if cfg.get("n0"):
+        n0, n1 = cfg["n0"], cfg["n1"]
+    else:
+        g = [o for o in ev["opts"] if (o[1] - o[0]).days + 1 > ev["n"]] + [(ev["a"], ev["b"], [])]
+        n0 = min(o[0] for o in g)                                   # 足し方のどれかで休みになる夜を、ぜんぶ並べる
+        n1 = max(max(o[1] for o in g) - day(1), n0 + day(1))
     rows, sats = night_table(n0, n1)
     ok = [x for x in rows if x["r"] is not None]
     lo = min(ok, key=lambda x: x["r"]) if ok else None
     hi = max(ok, key=lambda x: x["r"]) if ok else None
-    opts = []; seen = set()
+    opts = []; seen = {ev["n"]}   # 連休ごとのページでは、1日でも伸びる足し方はすべて出す（ハブは「1日で2日以上のびる」ものだけ）
     for o in ev["opts"]:
         ln = (o[1] - o[0]).days + 1
-        if good(o, ev["n"]) and ln not in seen: seen.add(ln); opts.append(o)
+        if o[2] and ln not in seen: seen.add(ln); opts.append(o)
     nyr_note = any(nyr(ev["a"] + day(k)) for k in range(ev["n"]))
     # 答えのまとめ
-    sm = f'<li>そのままで：<b>{ev["n"]}連休</b>（{lab(ev["a"])}〜{lab(ev["b"])}）{"　※12/29〜1/3がお休みの場合" if nyr_note else ""}</li>'
+    sm = (f'<li>そのままで：<b>{ev["n"]}連休</b>（{lab(ev["a"])}〜{lab(ev["b"])}）{"　※12/29〜1/3がお休みの場合" if nyr_note else ""}</li>' if ev["n"] >= 2
+          else f'<li>そのままで：<b>祝日の1日だけ</b>（{lab(ev["a"])}）</li>')
     for o in opts:
         sm += f'<li>有給{len(o[2])}日で：<b>{(o[1] - o[0]).days + 1}連休</b>（{lab(o[0])}〜{lab(o[1])}）</li>'
     if lo is not None:
@@ -594,7 +606,7 @@ def rp_page(cfg, prev, nxt):
     # 夜ごとの表
     if ok:
         mx = max(x["cnt"] for x in rows)
-        few = sorted([x for x in rows if x["cnt"] and x["cnt"] < mx * 0.8], key=lambda x: x["cnt"])[:3]
+        few = sorted([x for x in rows if x["cnt"] and x["cnt"] < mx * 0.8 and (rest(x["d"]) or rest(x["d"] + day(1)))], key=lambda x: x["cnt"])[:3]   # 満室が考えられるのは、休みの前の夜だけ
         fewn = (f'<li>{"・".join(lab(x["d"]) for x in sorted(few, key=lambda x: x["d"]))}は、料金が出ている宿が少なめです（満室が多いと見られます）</li>' if few else "")
         nt = (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
               f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li>{fewn}</ul></section>')
