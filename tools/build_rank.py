@@ -21,7 +21,7 @@ ONSEN = {"hakone", "atami", "kusatsu", "yufuin", "beppu", "arima", "kinosaki", "
 from common import renkyu_near
 import find_high_days as _FH
 _TAKAI = _FH.pages() if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_takai.py")) else {}
-TAKAI_STYLE = os.environ.get("YB_TAKAI_STYLE", "B")
+TAKAI_STYLE = os.environ.get("YB_TAKAI_STYLE", "A")   # 12/15 本人：まずは案A（最初の1画面の下に1行）。押された数を見て、案B（まとめの表に1行）に切りかえられる
 from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
                     month_prices, ASOF_BY_AREA, ASOF, TODAY)
@@ -271,7 +271,7 @@ for a in AREAS:
         _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い夜は？'
                 f'<small>全国の宿の、夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
     if _tk and TAKAI_STYLE == "A":
-        _ag += (f'<p class="rp-near"><a href="{base}takai-hi/{a["key"]}/"><span>{esc(nm)}のホテルが高い日：{_tr}（ふだんの約{_tk["r"]:.1f}倍）'
+        _ag += (f'<p class="rp-near"><a href="{base}takai-hi/{a["key"]}/"><span>{esc(nm)}のホテルが{_tk["kind"]}：{_tr}（ふだんの約{_tk["r"]:.1f}倍）'
                 f'<small>高い日・安い日を、ふだんの同じ曜日とくらべて</small></span><span aria-hidden="true">›</span></a></p>')
     _ym = L.pick_ym(_af.get("lows"))
     body = _ag + _sum + L.list_section(a["key"], base, ym=_ym)
