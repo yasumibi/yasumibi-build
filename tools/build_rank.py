@@ -22,7 +22,7 @@ from common import renkyu_near
 import find_high_days as _FH
 _TAKAI = _FH.pages() if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_takai.py")) else {}
 # 題を「◯◯の格安ホテル・旅館」の形にするエリア（2026/12/15。W47〜W50で「格安・安い」型の表示が多く、「安い時期」型の表示が0のエリアから10）
-KAKUYASU = {"ito", "takayama", "kobe", "hanamaki", "unazuki", "akiu", "yumura", "yugawara", "kamakura", "takachiho"}
+KAKUYASU = {"ito", "takayama", "kobe", "hanamaki", "unazuki", "izukogen", "yumura", "yugawara", "kamakura", "takachiho"}   # 秋保は2名¥30,000〜で「格安」には高いので伊豆高原に（12/15 本人）
 TAKAI_STYLE = os.environ.get("YB_TAKAI_STYLE", "A")   # 12/15 本人：まずは案A（最初の1画面の下に1行）。押された数を見て、案B（まとめの表に1行）に切りかえられる
 from common import B_AREA_NAMES, B_AREA_LABEL, is_b, plan_s, plan_l, COND_PLAN, area_gap, man, area_cheap_wd
 from common import (site_header, tabbar, footer, og_meta, OUT, DATA, AREAS, AREA_JA, HOTELS, MONTHS, KY, KM,
