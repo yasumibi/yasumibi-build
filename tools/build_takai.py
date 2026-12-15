@@ -23,6 +23,23 @@ NOT_CITY = {"onna", "chatan", "miyako", "ishigaki", "imabari", "kurashiki", "kam
 MIN_JUDGED = 100      # 判定できた夜がこれより少ないエリアは作らない（料金が出ている宿が少ない）
 
 
+# 高い日と同じ時期の催し（日程を公式・報道で確かめたものだけ。理由とは書かず「同じ時期」と書く）。2026/12/15
+# (エリア（None＝どこでも）, はじめ, おわり, 書く文, 出典)
+EVENTS = [
+    ({"sapporo"}, dt.date(2027, 2, 4), dt.date(2027, 2, 11), "さっぽろ雪まつり（2/4〜2/11）と同じ時期", "https://www.visit-hokkaido.jp/event/detail/154"),
+    (None, dt.date(2027, 2, 24), dt.date(2027, 2, 26), "国公立大学の入試（前期日程は2/25から）と同じ時期", "https://www.mext.go.jp/content/20260928-mxt_daigakuc02-000052178_5-9.pdf"),
+    (None, dt.date(2027, 3, 11), dt.date(2027, 3, 12), "国公立大学の入試（後期日程は3/12から）と同じ時期", "https://www.mext.go.jp/content/20260928-mxt_daigakuc02-000052178_5-9.pdf"),
+    ({"kumamoto"}, dt.date(2027, 2, 20), dt.date(2027, 2, 21), "熊本城マラソン（2/21）と同じ時期", "https://kumanichi.com/articles/1976787"),
+]
+LONG = 5   # 5夜以上つづく高い日は「高い時期」と書く（花見・春休みなど、その日だけではない上がり方。2026/12/15）
+
+
+def event_of(area, s):
+    for ar, a, b, t, _ in EVENTS:
+        if (ar is None or area in ar) and s[0] <= b and s[-1] >= a: return t
+    return ""
+
+
 def pct(r):
     v = round((r - 1) * 100)
     return "±0%" if v == 0 else (f"+{v}%" if v > 0 else f"−{-v}%")
@@ -55,19 +72,25 @@ def build(area):
         else: st.append([d])
     st.sort(key=lambda s: -max(js[d][0] for d in s))
     rg = lambda s: lab(s[0]) + ("〜" + lab(s[-1]) if s[-1] != s[0] else "")
+    kd = lambda s: "高い時期" if len(s) >= LONG else "高い日"
+    ev = lambda s: (f'<small class="eh-ev">{esc(event_of(area, s))}</small>' if event_of(area, s) else "")
     sm = ""
     for s in st[:3]:
         r = max(js[d][0] for d in s)
-        sm += f'<li>高い日：<b>{rg(s)}</b>（ふだんの同じ曜日の約{r:.1f}倍）。外すと<b>約{round((1 - 1 / r) * 100)}%安い</b></li>'
+        sm += f'<li>{kd(s)}：<b>{rg(s)}</b>（ふだんの同じ曜日の約{r:.1f}倍）。外すと<b>約{round((1 - 1 / r) * 100)}%安い</b>{ev(s)}</li>'
     ok = [d for d, (r, n, k, kind) in js.items() if kind == "ふだん" and r < F.HIGH and d > TODAY + dt.timedelta(days=14)]
     lo = min(ok, key=lambda d: (meds[d][0], d)) if ok else None
     if lo: sm += f'<li>宿がいちばん安い夜：<span class="kd-y">{lab(lo)}</span>（{esc(nm)}の宿の真ん中の料金 ¥{int(meds[lo][0]):,}）</li>'
     secs = ""
     for s in st[:2]:
-        secs += (f'<section class="rsec"><h2>{rg(s)}の前後の、夜ごとの宿代</h2>{table(js, s[0] - 3 * D1, s[-1] + 3 * D1)}'
+        secs += (f'<section class="rsec"><h2>{rg(s)}の前後の、夜ごとの宿代</h2>' + (f'<p class="rlead">{esc(event_of(area, s))}。</p>' if event_of(area, s) else "") + f'{table(js, s[0] - 3 * D1, s[-1] + 3 * D1)}'
                  f'<ul class="rlead ls"><li>赤＝ふだんの同じ曜日の1.35倍以上の夜、うすい緑＝ふだんより安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li></ul></section>')
-    li = "".join(f'<li><span>{lab(d)}</span><b>約{js[d][0]:.1f}倍</b></li>' for d in hi)
-    secs += f'<section class="rsec"><h2>{esc(nm)}のホテルが高い日（{TODAY.month}月〜5月）</h2><ul class="eh-l">{li}</ul></section>'
+    one = [s for s in sorted(st) if len(s) < LONG]; lng = [s for s in sorted(st) if len(s) >= LONG]
+    li = "".join(f'<li><span>{lab(d)}</span><b>約{js[d][0]:.1f}倍</b></li>' for s in one for d in s)
+    lgl = "".join(f'<li><span>{rg(s)}</span><b>約{min(js[d][0] for d in s):.1f}〜{max(js[d][0] for d in s):.1f}倍</b></li>' for s in lng)
+    secs += (f'<section class="rsec"><h2>{esc(nm)}のホテルが高い日（{TODAY.month}月〜5月）</h2>'
+             + (f'<ul class="eh-l">{li}</ul>' if li else "")
+             + (f'<h3 class="eh-h3">高い時期（{LONG}夜以上つづく）</h3><ul class="eh-l eh-lg">{lgl}</ul>' if lgl else "") + "</section>")
     # 高い日を外した、安い夜の宿（宿ごとに、高い日・祝日連休をのぞいた夜でいちばん安い夜）
     safe = set(ok)
     rows = []
@@ -85,7 +108,8 @@ def build(area):
                  + (f'<details class="rmore"><summary>6位から見る</summary><ol class="rl">{"".join(its[5:])}</ol></details>' if len(its) > 5 else "")
                  + f'<p class="gd-next"><a href="../../areas/{area}/">{esc(nm)}の宿を、安い日から見る →</a></p></section>')
     plan = "1泊朝食付き" if is_b(area) else "1泊2食付き"
-    fine = (f'<p class="fine">※高い日＝その夜の{esc(nm)}の宿代（料金が出ている宿の真ん中の値）が、前後3週の同じ曜日（祝日・連休をのぞく）の1.35倍以上の夜。'
+    srcs = sorted({u for ar, a, b, t, u in EVENTS if any(event_of(area, x) == t for x in st)})
+    fine = (f'<p class="fine">' + (f'催しの日程：' + "・".join(f'<a href="{u}" rel="noopener" target="_blank">出典{i + 1}</a>' for i, u in enumerate(srcs)) + '。' if srcs else "") + f'※高い日＝その夜の{esc(nm)}の宿代（料金が出ている宿の真ん中の値）が、前後3週の同じ曜日（祝日・連休をのぞく）の1.35倍以上の夜。'
             f'掲載している口コミ★4.3以上の宿の、2名1室・{plan}の、その日いちばん安いプラン（楽天トラベル・税込）。料金は{esc(ASOF)}時点で、毎日計算しなおしています。宿の写真：楽天トラベル</p>')
     body = f'<header class="ok-hd"><h1>{esc(nm)}のホテルが高い日・安い日 2027</h1></header><div class="rp-ans"><ul>{sm}</ul></div>{secs}{fine}'
     top = st[0]; r0 = max(js[d][0] for d in top)
