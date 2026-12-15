@@ -61,6 +61,12 @@ def main():
     out["shown_90d"] = {k: sum(1 for u in v if u in shown) for k, v in by.items()}
     out["shown_90d_total"] = sum(out["shown_90d"].values())
 
+    out["shown_90d_urls"] = sorted(u.replace("https://yasumibi.com", "") for u in shown)   # 検索に出たページ（URLだけ）。整理の判断に使う
+    # 見張るページ（2026/12/15 公開分など）：yasumibi-data/analytics/watch_urls.txt の全部を先に調べる（YB_WATCH=1）
+    watch = []
+    if os.environ.get("YB_WATCH") == "1" and os.path.isfile(f"{DATA}/analytics/watch_urls.txt"):
+        watch = [("https://yasumibi.com" + l.strip()) for l in open(f"{DATA}/analytics/watch_urls.txt") if l.strip().startswith("/")]
+        out["watch"] = [w.replace("https://yasumibi.com", "") for w in watch]
     # 2) URL 検査（種類ごとに抜き出す。新しい種類は多めに）
     random.seed(TODAY.toordinal())
     share = {"hotels": 0.45, "areas": 0.15, "tags": 0.15, "features": 0.06, "renkyu": 0.08, "takai-hi": 0.05, "kisetsu": 0.01, "other": 0.05}
@@ -71,6 +77,7 @@ def main():
     res = []; t0 = time.time()
     print("sitemap", out["sitemap_total"], out["sitemap"], "shown 90d", out["shown_90d_total"], out["shown_90d"], flush=True)
     random.shuffle(pick)   # 時間切れでも、種類がかたよらないように
+    if watch: pick = watch + [u for u in pick if u not in set(watch)][:max(0, N - len(watch))]
     for i, u in enumerate(pick):
         if time.time() - t0 > 20 * 60: out["errors"].append(dict(where="inspect", error=f"20分で打ち切り（{i}件）")); break
         try:
@@ -81,7 +88,7 @@ def main():
                 if r.status_code in (401, 403, 429): break
                 continue
             ir = r.json().get("inspectionResult", {}).get("indexStatusResult", {})
-            res.append(dict(url=u, kind=kind(u), verdict=ir.get("verdict"), coverage=ir.get("coverageState"),
+            res.append(dict(url=u, kind=kind(u), watch=u in watch, verdict=ir.get("verdict"), coverage=ir.get("coverageState"),
                             last_crawl=ir.get("lastCrawlTime"), canonical=ir.get("googleCanonical"), user_canonical=ir.get("userCanonical"),
                             fetch=ir.get("pageFetchState"), robots=ir.get("robotsTxtState"), indexing=ir.get("indexingState"),
                             shown=u in shown))
@@ -98,6 +105,10 @@ def main():
     print("sitemap", out["sitemap_total"], out["sitemap"])
     print("shown 90d", out["shown_90d_total"], out["shown_90d"])
     for k, v in out["summary"].items(): print("inspect", k, v)
+    if watch:
+        wc = collections.Counter(x["coverage"] for x in res if x.get("watch")); print("watch", len(watch), dict(wc))
+        for x in res:
+            if x.get("watch"): print("watch-url", x["url"].replace("https://yasumibi.com", ""), x["coverage"], (x["last_crawl"] or "")[:10], "shown" if x["shown"] else "")
     for e in out["errors"][:5]: print("error", e)
 
 

@@ -6,6 +6,9 @@ on:
       n:
         description: "URL 検査で調べるページの数（1日2,000件まで）"
         default: "300"
+      watch:
+        description: "見張るページ（yasumibi-data/analytics/watch_urls.txt）を先に調べる（yes / no）"
+        default: "yes"
 
 permissions:
   contents: read
@@ -25,9 +28,12 @@ jobs:
           GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
           YB_DATA: ${{ github.workspace }}/data
           YB_N: ${{ github.event.inputs.n }}
+          YB_WATCH: ${{ github.event.inputs.watch == 'yes' && '1' || '' }}
         run: |
           pip install -q google-auth requests
           python3 tools/index_check.py
+          # www つきのアドレスが yasumibi.com へ転送されているか（2026/12/15）
+          for u in https://www.yasumibi.com/ https://www.yasumibi.com/areas/hakone/; do echo "www-check $u -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $u)"; done
       - name: 非公開の yasumibi-data に保存
         working-directory: data
         run: |
