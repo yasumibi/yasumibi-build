@@ -302,6 +302,47 @@ for meta in AREA["hotels"]:
         title = f"{name}の安い日・最安値｜{place_of(meta)}｜YASUMIBI"
         desc = f"{name}（{place_of(meta)}）が安い日を、この先半年のすべての日で調べています。楽天トラベルの料金から毎日更新。"
     _rows = summary_rows(meta["no"])   # 文章ではなく、数字が先に目に入る表にする（2026/11/10 案B）
+    # 月ごとの料金を、HTMLの文字でも出す（2026/12/15。カレンダーはJSで描くので、日ごとの料金が文字になっていなかった）
+    _fut = lambda mm: [(datetime.date(mm["y"], mm["m"], i + 1), v) for i, v in enumerate(mm["p"][:mm["days"]]) if v and datetime.date(mm["y"], mm["m"], i + 1) > TODAY]
+    _all = [v for mm in months for _, v in _fut(mm)]
+    # ④ まとめに「この先半年の料金」：宿名＋料金・値段で探す人に、幅で答える
+    if _rows and _all:
+        _rows = [("この先半年の料金", f"¥{min(_all):,}〜¥{max(_all):,}（2名{PS}）")] + _rows
+    _dl = lambda d: f"{d.month}/{d.day}({WD_JA[d.weekday()]})"
+    _ml = ""
+    for mm in months:
+        fs = _fut(mm)
+        if not fs:
+            if any(datetime.date(mm["y"], mm["m"], i + 1) > TODAY for i in range(mm["days"])):
+                _ml += f'<dt>{mm["m"]}月</dt><dd>{"朝食付き" if PS == "1泊朝食" else "2食付き"}プランの空室がありません</dd>'
+            continue
+        lo3 = sorted(fs, key=lambda x: (x[1], x[0]))[:3]
+        hv = max(v for _, v in fs); hi = [d for d, v in fs if v == hv][:2]
+        _ml += (f'<dt>{mm["m"]}月</dt><dd><span class="ml-lo"><b>安い日</b>' + "、".join(f"{_dl(d)} ¥{v:,}" for d, v in lo3) + "</span>"
+                + (f'<span class="ml-hi"><b>高い日</b>' + "、".join(f"{_dl(d)} ¥{hv:,}" for d in hi) + "</span>" if hv > lo3[0][1] else "") + "</dd>")
+    # ② 「料金比較」：最初に開く月の中身を、HTMLに先に書いておく（hotel.js の renderRange と同じ中身。JSはあとで同じものを書き直す）
+    _vs = [v for _, v in _fut(m0)]
+    if _vs:
+        _mn, _mx = min(_vs), max(_vs)
+        _sv = [v for d, v in _fut(m0) if d.weekday() == 5 and not ((d.month == 12 and d.day >= 29) or (d.month == 1 and d.day <= 3))]
+        _sa = round(sum(_sv) / len(_sv)) if _sv else 0
+        _so = sum(1 for i in range(m0["days"]) if datetime.date(m0["y"], m0["m"], i + 1) > TODAY and not m0["p"][i])
+        _d1 = next(d for d, v in _fut(m0) if v == _mn)
+        _ex = _mn // 100 + ((_mn * 10 // 11) // 200 if camp_ok(_d1) else 0)
+        range0 = (f'<div><div class="l">神日（最安）</div><div class="v ok">¥{_mn:,}</div><div class="d">楽天カードなら +{_ex:,}円分</div></div>'
+                  f'<div><div class="l">最高</div><div class="v">¥{_mx:,}</div><div class="d">神日との差 {_mx - _mn:,}円</div></div>'
+                  f'<div><div class="l">土曜泊の平均</div><div class="v{" up" if _sa > _mn else ""}">{f"¥{_sa:,}" if _sa else "—"}</div><div class="d">{f"神日より +{_sa - _mn:,}円" if _sa else ""}</div></div>'
+                  f'<div><div class="l">満室・プランなし</div><div class="v">{_so}日</div><div class="d">{m0["days"]}日中</div></div>')
+    else:
+        range0 = f'<div><div class="l">満室・プランなし</div><div class="v">{m0["days"]}日</div><div class="d">この月は{PL}プランがありません</div></div>'
+    # ③ 「予約へ」：最初に選ばれている日（神日）の楽天トラベルへ。JSが動かなくても押せるように
+    if mn0:
+        _a = datetime.date(m0["y"], m0["m"], _ds[0]); _b = _a + datetime.timedelta(days=1)
+        _pu = (f"https://hotel.travel.rakuten.co.jp/hotelinfo/plan/{meta['no']}?f_nen1={_a.year}&f_tuki1={_a.month}&f_hi1={_a.day}"
+               f"&f_nen2={_b.year}&f_tuki2={_b.month}&f_hi2={_b.day}&f_heya_su=1&f_otona_su=2")
+        cta0 = f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={urllib.parse.quote(_pu, safe='')}&m={urllib.parse.quote(_pu, safe='')}"
+    else:
+        cta0 = info_link
     _sum = (f'<section class="hsum" aria-labelledby="hsum-h"><h2 id="hsum-h">{esc(name)}の安い日</h2>'
             f'<dl class="kv">{"".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in _rows)}</dl>'
             f'<small>2名{PS}・税込。{fa_range(meta["area"], PRH.get(str(meta["no"]), {}).keys())}（楽天トラベル）。<a class="fa-l" href="{base}{PRICE_NOTE}">料金について</a></small></section>') if _rows else ""
@@ -367,8 +408,9 @@ for meta in AREA["hotels"]:
       </section>
 
       <section class="blk" aria-labelledby="rgh">
-        <div class="sh"><h2 id="rgh">料金比較</h2><span class="j" id="rg-month"></span></div>
-        <div class="range" id="range"></div>
+        <div class="sh"><h2 id="rgh">料金比較</h2><span class="j" id="rg-month">{m0["y"]}年{m0["m"]}月泊</span></div>
+        <div class="range" id="range">{range0}</div>
+        {('<h3 class="ml-h">月ごとの安い日・高い日</h3><dl class="mlist">' + _ml + '</dl>') if _ml else ''}
       </section>
 
       <section class="blk" aria-labelledby="fth">
@@ -391,13 +433,13 @@ for meta in AREA["hotels"]:
     </div>
     </main>
     """ + footer(base) + f"""
-    <div class="bar" id="bar">
+    <div class="bar" id="bar"{'' if mn0 else ' hidden'}>
       {ev_bar_line()}
       <div class="bi">
         <div class="bw" id="b-when">{bw0}</div>
         <div class="ba"><span id="b-amt">{ba0}</span><small id="b-real">{br0}</small></div>
       </div>
-      <a class="bcta" id="b-cta" href="#" target="_blank" rel="noopener sponsored">予約へ</a>
+      <a class="bcta" id="b-cta" href="{esc(cta0)}" target="_blank" rel="noopener sponsored">予約へ</a>
     </div>
     {tabbar(base, "")}
 
