@@ -795,7 +795,14 @@ RENKYU_NEAR = [("nenmatsu-2026", "年末年始", _dt.date(2026, 12, 26), _dt.dat
                ("kenkoku", "建国記念の日", _dt.date(2027, 2, 11), _dt.date(2027, 2, 11)),
                ("tenno", "天皇誕生日", _dt.date(2027, 2, 23), _dt.date(2027, 2, 23)),
                ("shunbun", "春分の日の3連休", _dt.date(2027, 3, 20), _dt.date(2027, 3, 22)),
-               ("gw", "ゴールデンウィーク", _dt.date(2027, 4, 29), _dt.date(2027, 5, 9))]
+               ("gw", "ゴールデンウィーク", _dt.date(2027, 4, 29), _dt.date(2027, 5, 9)),
+               ("umi", "海の日の3連休", _dt.date(2027, 7, 17), _dt.date(2027, 7, 19)),
+               ("obon", "山の日・お盆", _dt.date(2027, 8, 11), _dt.date(2027, 8, 16)),
+               ("sw", "シルバーウィーク", _dt.date(2027, 9, 18), _dt.date(2027, 9, 26)),
+               ("sports", "スポーツの日の3連休", _dt.date(2027, 10, 9), _dt.date(2027, 10, 11)),
+               ("bunka", "文化の日", _dt.date(2027, 11, 3), _dt.date(2027, 11, 3)),
+               ("kinro", "勤労感謝の日", _dt.date(2027, 11, 23), _dt.date(2027, 11, 23)),
+               ("nenmatsu", "年末年始", _dt.date(2027, 12, 29), _dt.date(2028, 1, 3))]
 
 
 def renkyu_near(out, today=None):

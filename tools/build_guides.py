@@ -212,6 +212,14 @@ RP = [   # slug, 呼び名, 見出しの呼び名, 表に出す夜（はじめ, 
     dict(slug="shunbun", nm="春分の日", h1="2027年の春分の日", key=dt.date(2027, 3, 21)),
     dict(slug="gw", nm="ゴールデンウィーク", h1="2027年のゴールデンウィーク", key=dt.date(2027, 5, 3),
          n0=dt.date(2027, 4, 29), n1=dt.date(2027, 5, 8), ym="2027-05"),
+    # 優先3（12/15）：料金がまだ出ない連休は、連休の答え（何連休・有給の足し方）だけで先に出す。料金は出た日から自動で入る
+    dict(slug="umi", nm="海の日", h1="2027年の海の日", key=dt.date(2027, 7, 19)),
+    dict(slug="obon", nm="山の日・お盆", h1="2027年の山の日・お盆", key=dt.date(2027, 8, 11)),
+    dict(slug="sw", nm="シルバーウィーク", h1="2027年のシルバーウィーク", key=dt.date(2027, 9, 20)),
+    dict(slug="sports", nm="スポーツの日", h1="2027年のスポーツの日", key=dt.date(2027, 10, 11)),
+    dict(slug="bunka", nm="文化の日", h1="2027年の文化の日", key=dt.date(2027, 11, 3)),
+    dict(slug="kinro", nm="勤労感謝の日", h1="2027年の勤労感謝の日", key=dt.date(2027, 11, 23)),
+    dict(slug="nenmatsu", nm="年末年始（2027〜28）", h1="2027〜2028年の年末年始", key=dt.date(2027, 12, 31)),
 ]
 
 
@@ -263,7 +271,38 @@ def mini_cal(m, leaves):
     return f'<div class="mc"><h3>{m}月</h3><ol class="mc-h"><li class="su">日</li><li>月</li><li>火</li><li>水</li><li>木</li><li>金</li><li class="sa">土</li></ol><ol class="mc-g">{cells}</ol></div>'
 
 
-def build_2027():
+def hub_list(evs, pages):
+    """ハブの「連休ごと」の短い一覧。有給の日数（1〜3日）で、何連休になるかを切りかえる（文字はすべてHTML、JSは選ぶだけ）"""
+    lis = ""; cnt = {1: 0, 2: 0, 3: 0}
+    for e in evs:
+        pg = next((r for r in pages if r["ev"]["a"] == e["a"]), None)
+        nm = pg["nm"] if pg else nick(e["a"], e["b"])
+        base_s = f'{lab(e["a"])}〜{lab(e["b"])}・そのままで{e["n"]}連休' if e["n"] >= 2 else f'{lab(e["a"])}・祝日の1日だけ'
+        ks = ""
+        for k in (1, 2, 3):
+            o = e["opts"][k - 1]; ln = (o[1] - o[0]).days + 1
+            if ln >= 4 and e["a"].year == Y: cnt[k] += 1   # 2027年に始まる連休だけ数える（上のまとめと同じ）
+            ks += (f'<span class="rh-k k{k}">有給{len(o[2])}日（{"・".join(f"{x.month}/{x.day}" for x in o[2])}）で<b>{ln}連休</b></span>' if o[2] and ln > e["n"]
+                   else f'<span class="rh-k k{k}">有給を足しても、のびません</span>')
+        if pg and pg["lo"] is not None and pg["lo"]["r"] < 0:
+            pr = f'<span class="rh-p">宿がいちばん安い夜：<span class="kd-y">{lab(pg["lo"]["d"])}</span> ふだんの土曜より約{-round(pg["lo"]["r"] * 100)}%安い</span>'
+        elif pg and pg["lo"] is None:
+            pr = f'<span class="rh-p rh-s">宿の料金は{shows_from(pg["n0"])}ごろから</span>'
+        else:
+            pr = ""
+        inner = f'<span class="rh-n">{esc(nm)}</span><span class="rh-d">{base_s}</span>{ks}{pr}'
+        lis += (f'<li><a href="{pg["slug"]}/">{inner}<span class="rh-ar" aria-hidden="true">›</span></a></li>' if pg else f'<li><div>{inner}</div></li>')
+    sel = "".join(f'<button type="button" data-k="{k}" aria-pressed="{"true" if k == 1 else "false"}">{k}日</button>' for k in (1, 2, 3))
+    cn = "".join(f'<span class="rh-k k{k}">2027年に、有給{k}日で4連休以上になるのは<b>{cnt[k]}回</b></span>' for k in (1, 2, 3))
+    js = ("<script>(function(){var w=document.getElementById('rh');if(!w)return;var bs=w.querySelectorAll('.rh-sel button');"
+          "bs.forEach(function(b){b.addEventListener('click',function(){w.setAttribute('data-k',b.dataset.k);"
+          "bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});});});})();</script>")
+    return (f'<section class="rsec rhb" id="rh" data-k="1"><h2>2027年の連休と、宿が安い夜</h2>'
+            f'<div class="rh-sel" role="group" aria-label="有給を何日使える？"><span>有給を何日使える？</span>{sel}</div>'
+            f'<p class="rh-c">{cn}</p><ul class="rh-l">{lis}</ul></section>'), js
+
+
+def build_2027(pages):
     evs = events()
     leaves = set()
     for e in evs:
@@ -271,28 +310,27 @@ def build_2027():
         if g: leaves.update(max(g, key=lambda o: ((o[1] - o[0]).days, -len(o[2])))[2])
     hs = sorted((d, n) for d, n in jp_holidays.holidays(Y).items())
     three = [e for e in evs if e["n"] >= 3 and e["a"].year == Y]
-    plus1 = [e for e in evs if good(e["opts"][0], e["n"]) and (e["opts"][0][1] - e["opts"][0][0]).days + 1 >= 4 and e["a"].year == Y]
+    plus1 = [e for e in evs if (e["opts"][0][1] - e["opts"][0][0]).days + 1 >= 4 and e["a"].year == Y]   # 下の一覧の「有給1日」と同じ数え方（12/15）
     longest = max(evs, key=lambda e: ((e["opts"][0][1] - e["opts"][0][0]).days, -e["a"].toordinal()))
     ln1 = (longest["opts"][0][1] - longest["opts"][0][0]).days + 1
     base = "../../"
     cal = "".join(mini_cal(m, leaves) for m in range(1, 13))
     tbl = "".join(f'<tr><td>{d.month}月{d.day}日（{WD[d.weekday()]}）</td><td>{esc(n)}</td></tr>' for d, n in hs)
-    secs = "".join(ev_section(e, base, i) for i, e in enumerate(evs))
+    secs, js = hub_list(evs, pages)
     body = f"""<header class="ok-hd"><h1>2027年の連休カレンダー</h1>
   <ul class="ld"><li>祝日：<b>{len(hs)}日</b></li><li>そのままで3連休以上：<b>{len(three)}回</b></li><li>有給1日で4連休以上：<b>{len(plus1)}回</b></li><li>有給1日でいちばん長い連休：{esc(nick(longest['opts'][0][0], longest['opts'][0][1]))}の<b>{ln1}連休</b></li></ul></header>
+{secs}
 <section class="rsec"><h2>2027年のカレンダー</h2>
   <p class="mc-lg"><span class="hd">祝日</span><span class="pl">有給をおすすめする日</span></p>
   <div class="mcs">{cal}</div>
 </section>
-<section class="rsec"><h2>連休と、有給の足し方</h2><ul class="rlead ls"><li>休む日（黄色）を足すと、連休がここまで伸びます</li><li>料金が出ている連休は、いちばん安い夜も出しています</li></ul></section>
-{secs}
 <section class="rsec"><h2>2027年の祝日一覧（{len(hs)}日）</h2><table class="gd-t"><tbody>{tbl}</tbody></table>
   <ul class="rnote2 cond"><li>内閣府「国民の祝日について」（令和9年）と同じ日付です</li><li>年末年始は、12/29〜1/3を休みとして計算しています</li></ul></section>
 <p class="gd-next"><a href="{base}renkyu/">この先半年の、有給1日でつくれる連休を見る →</a></p>
 <p class="fine">※★4.3以上＝楽天トラベルの口コミ評価4.3以上（口コミ50件以上。ハイクラスの宿は20件以上・★4.6以上）の宿。大人2名・1室・1泊2食付きの最安プラン（2名合計・税込）。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の料金は、今月から6か月先の分まで出しています。宿の写真：楽天トラベル</p>"""
     t = "2027年の連休カレンダー｜祝日一覧と、有給で何連休になるか｜YASUMIBI"
     dsc = f"2027年の祝日{len(hs)}日と3連休・GW・シルバーウィーク・年末年始を一覧に。有給を何日足すと何連休になるかと、その連休でいちばん安く泊まれる夜（口コミ★4.3以上の宿）がわかります。"
-    write("renkyu/2027/", page("renkyu/2027/", t, dsc, "2027年の連休カレンダー", body, base))
+    write("renkyu/2027/", page("renkyu/2027/", t, dsc, "2027年の連休カレンダー", body, base, js))
     print("2027 built", len(evs), "events,", len(three), "3連休+,", len(plus1), "plus1, longest", ln1)
 
 
@@ -611,7 +649,7 @@ def rp_page(cfg, prev, nxt):
         nt = (f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
               f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い夜、うすい緑＝ふだんの土曜より安い夜</li><li class="sp-only">表は横にずらすと、全部の夜が見られます</li>{fewn}</ul></section>')
     else:
-        nt = f'<section class="rsec"><h2>夜ごとの宿代（ふだんの土曜とくらべて）</h2><p class="gd-soon">宿の料金は<b>{shows_from(n0)}ごろ</b>から、ここに出ます。</p></section>'
+        nt = ""   # 料金がまだ出ない連休：まとめの「宿の料金は◯月ごろから」の1行だけ
     # 有給の足し方（ハブと同じカードの形）
     best = max(opts, key=lambda o: ((o[1] - o[0]).days, -len(o[2]))) if opts else (ev["a"], ev["b"], [])
     lv = "".join(f'<li><span class="k">有給{len(o[2])}日</span><b>{(o[1] - o[0]).days + 1}連休</b><span class="d">{lab(o[0])}〜{lab(o[1])}（休む日：{"・".join(lab(x) for x in o[2])}）</span></li>' for o in opts)
@@ -634,8 +672,12 @@ def rp_page(cfg, prev, nxt):
     if nxt: nav += f'<a class="nx" href="../{nxt["slug"]}/">{esc(nxt["nm"])} ›</a>'
     nav += "</nav>"
     sl = "・".join(f"{s.month}/{s.day}" for s in sats)
-    fine = (f'<p class="fine">※ふだんの土曜＝この連休の前後の、祝日や連休にかからない土曜（{sl}）。宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
-            f'掲載している口コミ★4.3以上の宿（2名1泊2食付き・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')
+    if not ok:
+        fine = (f'<p class="fine">※祝日は内閣府「国民の祝日について」（令和9年）と同じ日付です。{"年末年始は、12/29〜1/3を休みとして計算しています。" if nyr_note else ""}'
+                f'宿の料金（口コミ★4.3以上の宿・2名1泊2食付き）は、今月から6か月先の分まで毎日更新していて、この連休は{shows_from(n0)}ごろから、夜ごとの宿代をここに出します。</p>')
+    else:
+        fine = (f'<p class="fine">※ふだんの土曜＝この連休の前後の、祝日や連休にかからない土曜（{sl}）。宿ごとに、その夜の料金とふだんの土曜の料金を比べ、'
+                f'掲載している口コミ★4.3以上の宿（2名1泊2食付き・その日いちばん安いプラン）全体の真ん中の値を出しています。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>')
     longest = max([ev["n"]] + [(o[1] - o[0]).days + 1 for o in opts])
     body = f"""<header class="ok-hd"><h1>{esc(cfg["h1"])}、何連休？宿がいちばん安い夜は？</h1></header>
 <div class="rp-ans"><ul>{sm}</ul></div>
@@ -645,25 +687,28 @@ def rp_page(cfg, prev, nxt):
 {ars}
 {nav}
 {fine}"""
-    lo_t = f"いちばん安い夜は{lo['d'].month}/{lo['d'].day}" if lo is not None and lo["r"] < 0 else "宿がいちばん安い夜"
+    lo_t = (f"いちばん安い夜は{lo['d'].month}/{lo['d'].day}" if lo is not None and lo["r"] < 0
+            else "宿がいちばん安い夜" if ok else "有給の足し方")
     t = f"{cfg['h1']}は何連休？有給で最大{longest}連休・{lo_t}｜YASUMIBI"
     dsc = (f"{cfg['h1']}は、そのままで{ev['n']}連休、有給を足すと最大{longest}連休。"
            + (f"口コミ★4.3以上の宿がいちばん安い夜は{lab(lo['d'])}で、ふだんの土曜より約{-round(lo['r'] * 100)}%安い。" if lo is not None and lo["r"] < 0 else "")
-           + "夜ごとの宿代を、ふだんの土曜とくらべて毎日更新しています。")
+           + ("夜ごとの宿代を、ふだんの土曜とくらべて毎日更新しています。" if ok else f"休む日の選び方と、{shows_from(n0)}ごろからは夜ごとの宿代もここに出します。"))
     path = f"renkyu/2027/{cfg['slug']}/"
     s = page(path, t, dsc, cfg["nm"], body, base)
     s = s.replace('<span aria-hidden="true">›</span><span>', f'<span aria-hidden="true">›</span><a href="../">2027年の連休</a><span aria-hidden="true">›</span><span>', 1)
     write(path, s)
-    return dict(lo=lo, hi=hi, n=ev["n"], longest=longest, sats=sats)
+    return dict(lo=lo, hi=hi, n=ev["n"], longest=longest, sats=sats, ev=ev, n0=n0, slug=cfg["slug"], nm=cfg["nm"])
 
 
 def build_renkyu_pages():
+    out = []
     for i, cfg in enumerate(RP):
         r = rp_page(cfg, RP[i - 1] if i else None, RP[i + 1] if i + 1 < len(RP) else None)
+        out.append(r)
         print("renkyu page", cfg["slug"], "lo", r["lo"] and (r["lo"]["d"], round(r["lo"]["r"] * 100)), "sats", r["sats"])
+    return out
 
 
-build_2027()
-build_renkyu_pages()
+build_2027(build_renkyu_pages())
 build_otoku_days()
 build_weekend()
