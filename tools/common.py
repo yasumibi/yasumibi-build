@@ -750,11 +750,11 @@ def side_stack(base):
     """PCの右の列（幅1440px以上）。GW・お盆の期間はいつも出す。キャンペーンの箱（SALE・5と0のつく日）があれば、その上に入る（2026/12/16 本人）"""
     h = long_now()
     if not h: return ""
-    js = ("<script>(function(){var G=document.querySelector('.gws');if(!G||innerWidth<1440)return;var fig=document.querySelector('figure');"
-          "var y0=function(){return (fig?fig.getBoundingClientRect().bottom+scrollY:0)+28};"
+    js = ("<script>(function(){var G=document.querySelector('.gws');if(!G||innerWidth<1440)return;"
+          "var y0=function(){var fig=document.querySelector('figure.hph')||document.querySelector('figure');return (fig?fig.getBoundingClientRect().bottom+scrollY:0)+28};"
           "var pin=function(){var y=y0(),f=G.querySelector('.evf');var lim=G.offsetHeight>innerHeight-90;"
           "if(scrollY>y-76&&!lim){G.classList.add('fx');G.style.top=''}else if(scrollY>y-76&&lim){G.classList.add('fx');G.style.top=(76-Math.min(G.offsetHeight-(innerHeight-90),scrollY-(y-76)))+'px'}else{G.classList.remove('fx');G.style.top=y+'px'}};"
-          "addEventListener('scroll',pin,{passive:true});addEventListener('resize',pin);"
+          "addEventListener('scroll',pin,{passive:true});addEventListener('resize',pin);addEventListener('load',pin);"
           "var dock=function(){var f=document.querySelector('.evf');if(f&&f.parentNode!==G){G.insertBefore(f,G.firstChild);f.classList.add('in-gws')}pin()};"
           "if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(dock,0)});else setTimeout(dock,0);pin();})();</script>")
     return _side_stack(base, h) + js
