@@ -691,7 +691,7 @@ def gw_rank_html(base, h=None):
     co8 = sorted(on, key=lambda x: (x["core"], x["area"]))[:8]
     ct5 = sorted(ct, key=lambda x: (x["core"], x["area"]))[:5]
     pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>{h["short"]}の日ごとの宿代</span></a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
-    return (f'<section class="rsec"><h2>{h["short"]}で安く泊まれるエリア</h2>'
+    return (f'<section class="rsec"><h2>{h["short"]}の穴場：安く泊まれるエリア</h2>'
             f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜とくらべました。</p>'
             f'<h3 class="gr-h">温泉地・観光地：安い日を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
             f'<h3 class="gr-h">温泉地・観光地：{cs}の混む日でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
@@ -738,6 +738,8 @@ def rp_page(cfg, prev, nxt):
         mx = max(x["cnt"] for x in rows)
         few = sorted([x for x in rows if x["cnt"] and x["cnt"] < mx * 0.8 and (rest(x["d"]) or rest(x["d"] + day(1)))], key=lambda x: x["cnt"])[:3]   # 満室が考えられるのは、休みの前の夜だけ
         fewn = (f'<li>{"・".join(lab(x["d"]) for x in sorted(few, key=lambda x: x["d"]))}は、料金が出ている宿が少なめです（満室が多いと見られます）</li>' if few else "")
+        if few:   # 混みそうな日を答えの枠にも（「GW 混雑」で探す人へ。2026/12/16）
+            sm += f'<li>混みそうな日（予想）：{"・".join(lab(x["d"]) + "泊" for x in sorted(few, key=lambda x: x["d"]))} 空室のある宿が少なめ</li>'
         nt = (f'<section class="rsec"><h2>日ごとの宿代（ふだんの土曜とくらべて）</h2>{nt_html(rows)}'
               f'<ul class="rlead ls"><li>黄色の枠＝いちばん安い日、うすい緑＝ふだんの土曜より安い日</li><li class="sp-only">表は横にずらすと、全部の日が見られます</li>{fewn}</ul></section>')
     else:
