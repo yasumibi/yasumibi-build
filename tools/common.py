@@ -682,7 +682,7 @@ def camp_link(url):
 
 
 _EV_JS = ("<script>(function(){var n=Date.now(),d=new Date(n+324e5),day=d.getUTCDate(),f=day%5==0&&day<=30,hit=0;"
-          "document.querySelectorAll('[data-ev-s]').forEach(function(x){if(hit&&x.getAttribute('data-ev-g')==hit)return x.remove();if(x.hasAttribute('data-ev-w')&&innerWidth<+x.getAttribute('data-ev-w'))return x.remove();"
+          "document.querySelectorAll('[data-ev-s]').forEach(function(x){if(hit&&x.getAttribute('data-ev-g')==hit)return x.remove();if(x.hasAttribute('data-ev-w')&&innerWidth<+x.getAttribute('data-ev-w'))return x.remove();if(x.hasAttribute('data-ev-mw')&&innerWidth>=+x.getAttribute('data-ev-mw'))return x.remove();"
           "var ok=x.hasAttribute('data-ev-d')?f:(n>=+x.getAttribute('data-ev-s')&&n<=+x.getAttribute('data-ev-e'));"
           "if(ok){x.hidden=false;hit=x.getAttribute('data-ev-g')}else x.remove()})})();</script>")
 
@@ -714,6 +714,7 @@ def ev_corner(base):
             out.append(_ev_block(c, base, ex, lv, when, f' data-ev-s="{int(_dt.datetime.fromisoformat(c["s"]).timestamp()*1000)}" data-ev-e="{int(_dt.datetime.fromisoformat(c["e"]).timestamp()*1000)}" data-ev-g="top"'))
         else:
             out.append(_ev_block(c, base, ex, lv, when, _ev_attr(c, "top")))
+    out += _long_blocks(base)   # キャンペーンのない日（幅1440px未満）は、黒い帯にGW・お盆の特集
     return ("".join(out) + _EV_JS + _EVF_JS) if out else ""
 
 
@@ -725,11 +726,14 @@ LONG_BANNER_FROM = "2026-12-28T10:00:00+09:00"
 def _long_blocks(base):
     out = []
     for h in LONG_HOLI:
-        s0 = max(_dt.datetime.fromisoformat(LONG_BANNER_FROM), _dt.datetime.combine(h["frm"], _dt.time(0, 0), JST))
+        # スマホ・幅1440px未満のPCの下の黒い帯：キャンペーンのない日にGW（お盆）の特集を出す（キャンペーンが先に勝つ。2026/12/16 本人）
+        s0 = _dt.datetime.combine(h["frm"], _dt.time(0, 0), JST)
         e0 = _dt.datetime.combine(h["to"], _dt.time(23, 59, 59), JST)
         if e0 < _dt.datetime.now(JST): continue
         ts = lambda d: int(d.timestamp() * 1000)
-        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-w="1440" data-link="1">{_side_stack(base, h)}</section>')
+        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-mw="1440" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
+                   f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿代・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
+                   f'data-link="{base}renkyu/2027/{h["slug"]}/" data-bn="{h["slug"]}2027" data-go="{h["short"]}の特集を見る"></section>')
     return out
 
 
@@ -793,8 +797,8 @@ addEventListener('scroll',pin,{passive:true});addEventListener('resize',pin);pin
 if(L){var f=document.createElement('div');f.className='evf';f.hidden=true;
 f.innerHTML='<a class="evf-o"><span class="lv gw"></span><span class="t"><b></b> <em></em></span><span class="u"></span><span class="op">見る</span></a><a class="evf-c"></a><button type="button" class="evf-x" aria-label="小さくする">×</button>';
 f.querySelector('.lv').textContent=A('data-lv');var b=f.querySelector('b');b.textContent=innerWidth<900?A('data-ns'):n;f.querySelector('em').textContent=s;f.querySelector('.u').textContent=u;
-var c=f.querySelector('.evf-c');c.textContent=A('data-go');[f.querySelector('.evf-o'),c].forEach(function(a){a.href=L;a.setAttribute('data-bn',bn)});
-var m=document.createElement('a');m.className='evf-m';m.hidden=true;m.href=L;m.setAttribute('data-bn',bn);m.textContent=A('data-lv');
+var c=f.querySelector('.evf-c');c.textContent=A('data-go');[f.querySelector('.evf-o'),c].forEach(function(a){a.href=L;a.setAttribute('data-bn',bn);a.setAttribute('data-bn-p','bar')});
+var m=document.createElement('a');m.className='evf-m';m.hidden=true;m.href=L;m.setAttribute('data-bn',bn);m.setAttribute('data-bn-p','bar');m.textContent=A('data-lv');
 document.body.appendChild(f);document.body.appendChild(m);sec.remove();
 var K='yb_evf_'+bn,mini=false;try{mini=sessionStorage.getItem(K)=='1'}catch(e){}
 var past=false;function draw(){f.hidden=!past||mini;m.hidden=!past||!mini;}
