@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # このリポジトリ
 OUT = os.environ.get("YB_OUT", os.path.join(os.path.dirname(ROOT), "yasumibi-site"))  # 公開用リポジトリ（隣に置く）
-from common import img_v, tile_img, place_of, bk_attr, is_hc, usual_price, ev_corner
+from common import gw_link, img_v, tile_img, place_of, bk_attr, is_hc, usual_price, ev_corner
 from common import is_b, plan_s, plan_l, COND_PLAN
 from common import site_header, tabbar, footer, og_meta, load_area, AREAS, AREA_JA, MONTHS, DEFAULT_YM, ASOF, PRH, TODAY
 AREA = load_area()
@@ -15,6 +15,14 @@ AFF = "589faade.b97f81b7.589faadf.010fa421"
 from common import SLUG, renkyu_near
 from common import CARD_CAMP, card_extra, CARD_AFF
 import listdata as L
+
+
+def hero_long(base):
+    """最初の画面の、GW（5/10からはお盆）の特集の案内（ライトグリーンの帯。2026/12/16 本人OK）。押すと特集へ。GA4 は banner_click（place＝hero）"""
+    g = gw_link()
+    if not g: return ""
+    return (f'<a class="hlong" href="{base}renkyu/2027/{g["slug"]}/" data-bn="{g["slug"]}2027" data-bn-p="hero">'
+            f'<span class="tg">{g["short"]}特集</span><span class="tx"><span class="pc">2027年の{g["short"]}、</span>宿・ホテル代が安い日は？</span><span class="ar" aria-hidden="true">›</span></a>')
 
 
 def logo_html(base, href=None):
@@ -250,6 +258,7 @@ page = f"""<!doctype html>
     <div class="shift"><div class="o"><small>これまで</small>休みの日に、安い宿を探す。</div><div class="n"><small>これから</small><h1><b>安い日に、休みを合わせる。</b></h1></div></div>
     <p class="lead">★4.3以上の宿だけを、毎日の料金で比較。月ごとの、いちばん安い日（神日）がわかります。</p>
     <p class="kexp"><span class="star"><i aria-hidden="true">★</i>口コミ4.3以上の宿だけ</span><span class="kd"><b>神日</b>＝その月いちばん安い日</span></p>
+    {hero_long(base)}
     </div>
     <div class="sbox">
       {lane_html}
