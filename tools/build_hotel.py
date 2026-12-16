@@ -317,7 +317,7 @@ for meta in AREA["hotels"]:
         _gv = [x for x in _gv if x[0] and x[1] > TODAY]
         if _gv:
             _gp, _gd = min(_gv, key=lambda x: (x[0], x[1]))
-            _rows = _rows + [(f"{_gl['short']}でいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の夜ごとの宿代 ›</small></a>')]
+            _rows = _rows + [(f"{_gl['short']}でいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の日ごとの宿代 ›</small></a>')]
     _ml = ""
     for mm in months:
         fs = _fut(mm)

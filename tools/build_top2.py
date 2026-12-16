@@ -80,7 +80,7 @@ FEATURES = [("features/yasui-jiki/", "国内旅行が安い時期はいつ？", 
             ("weekend/", "今週末に泊まれる神日。", "直前でも、いつもより安い宿", None),
             ("renkyu/2027/", "2027年の連休カレンダー。", "祝日と、有給で何連休になるか", None),
             ("otoku-days/", "楽天で、さらに安くなる日。", "5と0のつく日・スーパーSALE", None),
-            ("renkyu/", "有給1日でつくれる連休", "連休のいちばん安い夜を毎日計算", None),
+            ("renkyu/", "有給1日でつくれる連休", "連休のいちばん安い日を毎日計算", None),
             ("ranking/", "日をずらすと安くなる宿", "全国の宿ランキング・毎日更新", None)]
 # 写真つきの特集：手で作ったもの＋自動でつくる特集（条件を満たしているものだけ）
 from autofeat import FEATURE_CARDS, live as af_live, card_sub as af_sub, IMG as AF_IMG
@@ -105,8 +105,8 @@ if os.path.isfile(f"{OUT}/{_dy[0]}index.html"):
     TILE[_dy[0]] = '<span class="tile">土曜と平日の<b>差</b></span>'
     strip_html = fcard(*_dy).replace("<li>", "<li data-pin>", 1) + strip_html
 # 季節の旅行のページを3枚目に固定（2026/12/15）：3/19までは卒業旅行、そのあと4/5までは春休み
-_ks = (("kisetsu/2027/sotsugyo/", "卒業旅行、宿がいちばん安い夜は？", "2027年2〜3月の夜ごとの宿代", None, "卒業旅行の") if TODAY <= datetime.date(2027, 3, 19)
-       else ("kisetsu/2027/haruyasumi/", "春休み、宿がいちばん安い夜は？", "3/20〜4/5の夜ごとの宿代", None, "春休みの") if TODAY <= datetime.date(2027, 4, 5) else None)
+_ks = (("kisetsu/2027/sotsugyo/", "卒業旅行、宿がいちばん安い日は？", "2027年2〜3月の日ごとの宿代", None, "卒業旅行の") if TODAY <= datetime.date(2027, 3, 19)
+       else ("kisetsu/2027/haruyasumi/", "春休み、宿がいちばん安い日は？", "3/20〜4/5の日ごとの宿代", None, "春休みの") if TODAY <= datetime.date(2027, 4, 5) else None)
 if _ks and os.path.isfile(f"{OUT}/{_ks[0]}index.html"):
     FEATURES = [_ks[:4]] + FEATURES
     TILE[_ks[0]] = f'<span class="tile t-ren">{_ks[4]}<b>宿代</b></span>'
@@ -114,7 +114,7 @@ if _ks and os.path.isfile(f"{OUT}/{_ks[0]}index.html"):
 # いちばん近い連休のページを、いつも先頭に（2026/12/15。連休が終わると次の連休に切りかわる）
 _rn = renkyu_near(OUT)
 if _rn:
-    FEATURES = [(_rn["url"], f'{_rn["nm"]}、宿がいちばん安い夜は？', "夜ごとの宿代を、ふだんの土曜とくらべて", None)] + FEATURES
+    FEATURES = [(_rn["url"], f'{_rn["nm"]}、宿がいちばん安い日は？', "日ごとの宿代を、ふだんの土曜とくらべて", None)] + FEATURES
     TILE[_rn["url"]] = f'<span class="tile t-ren">{esc(_rn["nm"])}の<b>宿代</b></span>'
     strip_html = fcard(*FEATURES[0]).replace("<li>", "<li data-pin>", 1) + strip_html   # トップの「テーマから探す」も、先頭に
 feat_html = "".join(fcard(*f) for f in FEATURES[:TOP_N])

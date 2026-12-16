@@ -275,11 +275,11 @@ for a in AREAS:
     _rn = renkyu_near(OUT)
     _gl = gw_link(a["key"])
     if _gl and _gl["area"]:   # エリア×大型連休のページがあるエリアは、そこへ（GW→お盆。2026/12/15。宿は3か月以上前から選ぶ）
-        _ag += (f'<p class="rp-near"><a href="{base}{_gl["url"]}"><span>{esc(_gl["nm"])}、宿がいちばん安い夜は？'
-                f'<small>{_gl["n0"].month}/{_gl["n0"].day}〜{_gl["n1"].month}/{_gl["n1"].day}の夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
+        _ag += (f'<p class="rp-near"><a href="{base}{_gl["url"]}"><span>{esc(_gl["nm"])}、宿がいちばん安い日は？'
+                f'<small>{_gl["n0"].month}/{_gl["n0"].day}〜{_gl["n1"].month}/{_gl["n1"].day}の日ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
     elif _rn:
-        _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い夜は？'
-                f'<small>全国の宿の、夜ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
+        _ag += (f'<p class="rp-near"><a href="{base}{_rn["url"]}"><span>{esc(_rn["label"])}、宿がいちばん安い日は？'
+                f'<small>全国の宿の、日ごとの宿代（ふだんの土曜とくらべて）</small></span><span aria-hidden="true">›</span></a></p>')
     if _tk and TAKAI_STYLE == "A":
         _ag += (f'<p class="rp-near"><a href="{base}takai-hi/{a["key"]}/"><span>{esc(nm)}のホテルが{_tk["kind"]}：{_tr}（ふだんの約{_tk["r"]:.1f}倍）'
                 f'<small>高い日・安い日を、ふだんの同じ曜日とくらべて</small></span><span aria-hidden="true">›</span></a></p>')
