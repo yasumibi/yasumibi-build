@@ -592,7 +592,7 @@ def nt_html(rows):
             f'<thead><tr><th scope="row">泊まる日</th>{th}</tr></thead><tbody><tr><th scope="row">ふだんの土曜とくらべて</th>{td}</tr></tbody></table></div>')
 
 
-HC_ON = False   # 本人OKのあと True に（2026/12/16）
+HC_ON = True   # 本人OK 2026/12/16
 HC_BASE, HC_STAR = 70000, 4.5   # ハイクラス＝ふだんの土曜が2名1泊2食で¥70,000以上・口コミ★4.5以上（2026/12/16）
 
 
@@ -757,7 +757,7 @@ def rp_page(cfg, prev, nxt):
     hc = hc_list(hn, sats) if hn and HC_ON else []
     if len(hc) >= 5:
         hot = (f'<section class="rsec"><h2>ハイクラスなのに、この連休も値上がりしていない宿</h2>'
-               f'<p class="rlead">ふだんの土曜が2名¥{HC_BASE:,}以上・口コミ★{HC_STAR}以上の宿で、連休中（{lab(hn[0])}〜{lab(hn[-1])}泊）も料金が上がっていない順です。</p><ol class="rl">'
+               f'<p class="rlead">ふだんの土曜が2名¥{HC_BASE:,}以上・口コミ★{HC_STAR}以上の宿で、連休中（{lab(hn[0])}〜{lab(hn[-1])}泊）も料金が上がっていない順です。料金は、その日いちばん安いプランです（部屋・食事の内容はプランによって違います）。</p><ol class="rl">'
                + "".join(item(j + 1, no, d, p, base, f'<span class="rs">{hc_say(r, bs)}</span>') for j, (r, _, no, d, p, bs) in enumerate(hc)) + "</ol></section>")
     # エリア別
     ar = area_nights(n0, n1)
