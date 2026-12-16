@@ -703,7 +703,7 @@ def ev_example():
 
 def ev_corner(base):
     """トップのキャンペーンコーナー（開催中のものを1つだけ）"""
-    ex = ev_example(); out = []
+    ex = ev_example(); out = _long_blocks(base)   # GW・お盆の特集を先に（期間中はこれ1つだけ。2026/12/16）
     for c in CAMPAIGNS:
         if not c.get("daily") and _dt.datetime.fromisoformat(c["e"]) < _dt.datetime.now(JST): continue
         pre = c.get("pre")
@@ -717,6 +717,24 @@ def ev_corner(base):
     return ("".join(out) + _EV_JS + _EVF_JS) if out else ""
 
 
+# GW・お盆の特集の案内（2026/12/16 本人OK）：スーパーSALEが終わる 2026/12/28 10:00 から LONG_HOLI の期間ごとに、同じ帯・箱で出す。
+# 押すとサイト内の特集ページへそのまま移る（窓は開かない）。クリックは GA4 の banner_click（campaign＝gw2027／obon2027、place＝side）
+LONG_BANNER_FROM = "2026-12-28T10:00:00+09:00"
+
+
+def _long_blocks(base):
+    out = []
+    for h in LONG_HOLI:
+        s0 = max(_dt.datetime.fromisoformat(LONG_BANNER_FROM), _dt.datetime.combine(h["frm"], _dt.time(0, 0), JST))
+        e0 = _dt.datetime.combine(h["to"], _dt.time(23, 59, 59), JST)
+        if e0 < _dt.datetime.now(JST): continue
+        ts = lambda d: int(d.timestamp() * 1000)
+        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
+                   f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿代・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
+                   f'data-link="{base}renkyu/2027/{h["slug"]}/" data-bn="{h["slug"]}2027" data-go="{h["short"]}の特集を見る"></section>')
+    return out
+
+
 # トップのキャンペーンは、画面に大きく出さず「小さい帯 → 押すと開く」にする（2026/11/20 決定）。
 # ・最初の画面には出さない。検索（写真）の下まで進んだら出す
 # ・スマホ／幅1440px未満のPC：下に小さい帯。×で閉じても右下に小さいボタンが残る（押せばまた開ける）
@@ -725,7 +743,17 @@ def ev_corner(base):
 _EVF_JS = r"""<script>(function(){function go(){
 var sec=document.querySelector('section.ev:not([hidden])');if(!sec||!window.HTMLDialogElement)return;
 var A=function(k){return sec.getAttribute(k)||''};
-var pre=A('data-pre')=='1',n=A('data-n'),s=A('data-s'),u=A('data-u');
+var pre=A('data-pre')=='1',n=A('data-n'),s=A('data-s'),u=A('data-u'),L=A('data-link'),bn=A('data-bn');
+if(L){var f=document.createElement('div');f.className='evf';f.hidden=true;
+f.innerHTML='<a class="evf-o"><span class="lv gw"></span><span class="t"><b></b> <em></em></span><span class="u"></span><span class="op">見る</span></a><a class="evf-c"></a><button type="button" class="evf-x" aria-label="小さくする">×</button>';
+f.querySelector('.lv').textContent=A('data-lv');var b=f.querySelector('b');b.textContent=innerWidth<900?A('data-ns'):n;f.querySelector('em').textContent=s;f.querySelector('.u').textContent=u;
+var c=f.querySelector('.evf-c');c.textContent=A('data-go');[f.querySelector('.evf-o'),c].forEach(function(a){a.href=L;a.setAttribute('data-bn',bn)});
+var m=document.createElement('a');m.className='evf-m';m.hidden=true;m.href=L;m.setAttribute('data-bn',bn);m.textContent=A('data-lv');
+document.body.appendChild(f);document.body.appendChild(m);sec.remove();
+var K='yb_evf_'+bn,mini=false;try{mini=sessionStorage.getItem(K)=='1'}catch(e){}
+var past=false;function draw(){f.hidden=!past||mini;m.hidden=!past||!mini;}
+f.querySelector('.evf-x').addEventListener('click',function(){mini=true;try{sessionStorage.setItem(K,'1')}catch(e){}draw();});
+var tk=0;function chk(){tk=0;var p=scrollY>innerHeight*.8;if(p!=past){past=p;draw()}}addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(chk)},{passive:true});chk();return;}
 var cp=sec.querySelector('.go a.p');
 var dlg=document.createElement('dialog');dlg.className='evd';dlg.setAttribute('aria-label',n);
 dlg.innerHTML='<button type="button" class="evd-x" aria-label="閉じる">×</button>';dlg.appendChild(sec);document.body.appendChild(dlg);
