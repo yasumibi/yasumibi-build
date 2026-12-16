@@ -1,0 +1,30 @@
+# 人数の軸の下調べ（手で動かす。2026/12/16）。料金は非公開の yasumibi-data/research/ にだけ保存し、ログには集計だけを出す
+name: 人数の下調べ
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rakuten-api          # 楽天APIを同時に2つ使わない（1秒1回）
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: 調べる
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          YB_REFERER: https://yasumibi.com/
+        run: python3 tools/probe_people.py
+      - name: 保存（非公開のデータ置き場）
+        working-directory: data
+        run: |
+          git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"
+          git add research && git commit -m "人数の下調べ $(TZ=Asia/Tokyo date +%F)" && for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
