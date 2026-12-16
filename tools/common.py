@@ -364,7 +364,7 @@ def tile_img(base, img, sizes, attrs=""):
 
 # ---- その宿だけの「安い日のまとめ」（毎日の料金から作る文。宿ページの最初に出す）
 def price_summary(no):
-    """この先半年の料金から、いちばん安い日・土曜泊と日〜木泊の差・月ごとの差を出す。料金が少なければ None。"""
+    """この先半年の料金から、いちばん安い日・土曜泊と日〜木曜泊の差・月ごとの差を出す。料金が少なければ None。"""
     days = []
     for k, v in PRH.get(str(no), {}).items():
         try: v = int(v or 0)
@@ -376,7 +376,7 @@ def price_summary(no):
     if len(days) < 10: return None
     low = min(days, key=lambda x: (x[0], x[1]))
     sat = [x for x in days if x[1].weekday() == 5]
-    wk = [x for x in days if x[1].weekday() in (6, 0, 1, 2, 3)]   # 日〜木泊
+    wk = [x for x in days if x[1].weekday() in (6, 0, 1, 2, 3)]   # 日〜木曜泊
     sat_min = min(sat, key=lambda x: (x[0], x[1])) if sat else None
     wk_min = min(wk, key=lambda x: (x[0], x[1])) if wk else None
     bym = {}
@@ -402,7 +402,7 @@ def summary_text(no, name="", unit=""):
     if s["sat"] and s["wk"]:
         sv, sd = s["sat"]; wv, wd_ = s["wk"]
         if sv - wv >= 1000:
-            out.append(f"土曜泊はいちばん安い日でも¥{sv:,}（{_md(sd)}）。日〜木泊のいちばん安い日なら、¥{sv - wv:,}安くなります。")
+            out.append(f"土曜泊はいちばん安い日でも¥{sv:,}（{_md(sd)}）。日〜木曜泊のいちばん安い日なら、¥{sv - wv:,}安くなります。")
         else:
             out.append(f"土曜泊でも、いちばん安い日は¥{sv:,}（{_md(sd)}）。曜日による差が小さい宿です。")
     mm = s["mmin"]
@@ -426,7 +426,7 @@ def summary_rows(no):
         sv, sd = s["sat"]; wv, wd_ = s["wk"]
         if sv - wv >= 1000:
             rows.append(("土曜泊", f"いちばん安くても ¥{sv:,}（{_md(sd)}）"))
-            rows.append(("日〜木泊なら", f'<span class="g">土曜泊より {sv - wv:,}円安い</span>'))
+            rows.append(("日〜木曜泊なら", f'<span class="g">土曜泊より {sv - wv:,}円安い</span>'))
         else:
             rows.append(("土曜泊", f"¥{sv:,}（{_md(sd)}）。曜日の差が小さい宿"))
     mm = s["mmin"]
@@ -510,14 +510,14 @@ def area_facts(area, nos):
     v, d, no = min(((v, d, no) for no, xs in byh.items() for v, d in xs if not nyd(d)), key=lambda x: (x[0], x[1]), default=(0, None, None))
     if v:
         f["best"] = dict(v=v, d=d, name=next((h["name"] for h in HOTELS_ALL if h["no"] == no), ""))
-    # 曜日：宿ごとの土曜泊と日〜木泊の中央値の差（年末年始は除く）
+    # 曜日：宿ごとの土曜泊と日〜木曜泊の中央値の差（年末年始は除く）
     sat, wk = [], []
     for xs in byh.values():
         s_ = [v for v, d in xs if d.weekday() == 5 and not nyd(d)]; w_ = [v for v, d in xs if d.weekday() in (6, 0, 1, 2, 3) and not nyd(d)]
         if len(s_) >= 3 and len(w_) >= 5: sat.append(_st.median(s_)); wk.append(_st.median(w_))
     if len(sat) >= 2:
         f["sat"] = int(round((_st.median(sat) - _st.median(wk)) / 100.0)) * 100
-    # 連休：年末年始（12/29〜1/3泊）・GW（4/29〜5/4泊）の、同じ宿の日〜木泊との差（空室がある宿が3軒以上のときだけ）
+    # 連休：年末年始（12/29〜1/3泊）・GW（4/29〜5/4泊）の、同じ宿の日〜木曜泊との差（空室がある宿が3軒以上のときだけ）
     for key, fn, lab in (("ny", nyd, "年末年始"), ("gw", gwd, "ゴールデンウィーク")):
         g, cnt = [], 0
         for xs in byh.values():
@@ -553,7 +553,7 @@ def area_gap(nos):
 
 def area_cheap_wd(nos):
     """安い曜日（2026/11/30 案A）：宿ごとに曜日別の料金の真ん中を、その宿の全体の真ん中でわった値の、エリアの真ん中で決める。
-    金曜も4%以上高い → 「日〜木泊」、土曜だけ5%以上高い → 「土曜以外」、曜日の差が小さい → None。年末年始・3連休の日曜は除く。"""
+    金曜も4%以上高い → 「日〜木曜泊」、土曜だけ5%以上高い → 「土曜以外」、曜日の差が小さい → None。年末年始・3連休の日曜は除く。"""
     import statistics as _st, jp_holidays as _jh
     nyd = lambda d: (d.month == 12 and d.day >= 29) or (d.month == 1 and d.day <= 3)
     rel = {i: [] for i in range(7)}
@@ -574,7 +574,7 @@ def area_cheap_wd(nos):
     r = {i: _st.median(v) for i, v in rel.items() if len(v) >= 3}
     if 4 not in r or 5 not in r: return None
     base = min(r.values())
-    if r[4] >= base * 1.04 and r[5] >= base * 1.05: return "日〜木泊"
+    if r[4] >= base * 1.04 and r[5] >= base * 1.05: return "日〜木曜泊"
     if r[5] >= base * 1.05: return "土曜以外"
     return None
 
@@ -594,7 +594,7 @@ def area_summary(area, label, nos, unit=""):
     if f.get("best"):
         b = f["best"]; d = b["d"]
         out.append(f"いちばん安い日は、{b['name']}の{d.month}/{d.day}({WD_JA[d.weekday()]})泊・¥{b['v']:,}{'（' + unit + '）' if unit else ''}。")
-    if f.get("sat", 0) >= 1000: out.append(f"土曜泊は、日〜木泊より¥{f['sat']:,}ほど高めです。")
+    if f.get("sat", 0) >= 1000: out.append(f"土曜泊は、日〜木曜泊より¥{f['sat']:,}ほど高めです。")
     return out
 
 
@@ -633,13 +633,13 @@ def osu_points(no):
     sp = c[7] if c else (e.get("special") or ""); fac = c[9] if c else ""
     pts = []
     if re.search(r"全(客)?室.{0,10}露天|露天.{0,14}全\d*(客)?室", sp): pts.append("全室に露天風呂")
-    elif "露天風呂付" in sp: pts.append("露天風呂つきの客室あり")
+    elif "露天風呂付" in sp: pts.append("露天風呂付きの客室あり")
     sc = []
     if c:
         try: sc = [(float(v), _SC_JA[i]) for i, v in enumerate(c[3].split(",")[:6]) if v]
         except Exception: sc = []
-    if sc:
-        top = sorted(sc, key=lambda x: -x[0])[:2]
+    if any(v > 0 for v, _ in sc):
+        top = [x for x in sorted(sc, key=lambda x: -x[0]) if x[0] > 0][:2]   # 0点（未評価）は出さない
         pts.append("口コミで高い項目：" + "・".join(f"{n} {v:.2f}" for v, n in top))
     dn = [x for x in re.split(r"[、,]", e.get("dinner") or "") if x]
     MAP = {"部屋": "部屋食", "個室": "個室", "レストラン(バイキング)": "ビュッフェ", "広間": "広間", "料亭": "料亭", "食事処": "食事処", "レストラン": "レストラン", "ダイニングルーム": "ダイニング", "炉端処": "炉端", "茶寮": "茶寮", "食堂": "食堂"}

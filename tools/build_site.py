@@ -150,13 +150,13 @@ for f in FEATURES:
     data = {"year": Y, "month": M, "days": ND, "hotels": [dict(no=h["no"], name=h["name"], loc=h["loc"], avg=h["avg"], cnt=h["cnt"], p=h["p"], img=thumb_of(h["no"]) or img_of(h["no"]), room=room_img(h["no"]), pt=osu_points(h["no"])) for h in hs]}
     base = "../../"
     title = f"{AREA_JA[f['area']]}の神日カレンダー（{TIER_JA[f['tier']]}・{Y}年{M}月）｜YASUMIBI"
-    desc = f"{AREA_JA[f['area']]}の人気宿5軒の神日カレンダー。{lede}{Y}年{M}月泊の料金を全日調査。"
+    desc = f"{AREA_JA[f['area']]}の人気宿5軒の神日カレンダー。{lede}{Y}年{M}月の宿泊料金を全日調査。"
     page = HEAD.format(ver=VER, canon=f"features/{f['slug']}/", title=esc(title), desc=esc(desc), base=base, bodycls=' class="has-sheet"', og=og_meta(esc(title), esc(desc), f"features/{f['slug']}/")) + runhead(base, "") + f"""
 <main>
 <div class="cover">
   {photo_block(f, base)}
   <div class="lede">
-    <div class="eyebrow">特集{f['no']}｜{AREA_JA[f['area']]}・{TIER_JA[f['tier']]}・{Y}年{M}月泊</div>
+    <div class="eyebrow">特集{f['no']}｜{AREA_JA[f['area']]}・{TIER_JA[f['tier']]}・{Y}年{M}月の宿泊</div>
     <h1>{esc(h1)}</h1>
     {finds}
     {spec}
@@ -177,7 +177,7 @@ for f in FEATURES:
   <div class="pills" role="group" aria-label="泊まる曜日">
     <button type="button" data-wd="all" aria-pressed="true">すべての日</button>
     <button type="button" data-wd="sat" aria-pressed="false">土曜泊だけ</button>
-    <button type="button" data-wd="wk" aria-pressed="false">日〜木泊だけ</button>
+    <button type="button" data-wd="wk" aria-pressed="false">日〜木曜泊だけ</button>
   </div>
   <div class="hotels" id="hotels"></div>
   <div class="cond">※大人2名・1室・1泊2食付きの最安プラン（2名合計・税込）。{ASOF}時点の楽天トラベルの料金。予約前に最新料金をご確認ください。宿の写真：楽天トラベル</div>
@@ -245,7 +245,7 @@ top = HEAD.format(ver=VER, canon="", title="神日カレンダー｜YASUMIBI 安
   </div>
 
   <section class="blk" id="kamibi" aria-labelledby="kh">
-    <div class="sh"><h2 id="kh">神日カレンダー</h2><span class="j">{Y}年{M}月泊・{ASOF.split("年",1)[1]}更新</span></div>
+    <div class="sh"><h2 id="kh">神日カレンダー</h2><span class="j">{Y}年{M}月の宿泊・{ASOF.split("年",1)[1]}更新</span></div>
     <div class="pills" role="group" aria-label="エリア">
       <button type="button" data-a="hakone" aria-pressed="true">箱根</button>
       <button type="button" data-a="atami" aria-pressed="false">熱海</button>

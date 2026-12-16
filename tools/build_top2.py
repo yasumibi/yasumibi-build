@@ -64,7 +64,7 @@ area_opts = '<option value="all">すべて</option>' + "".join(
     f'<optgroup label="{esc(r)}">' + "".join(f'<option value="{a["key"]}"{' data-b="1"' if is_b(a["key"]) else ''}>{esc(a["name"])}</option>' for a in LIVE if a["region"] == r) + "</optgroup>" for r in REGIONS)
 N2 = sum(CNT[a["key"]] for a in LIVE if not is_b(a["key"])); NB = sum(CNT[a["key"]] for a in LIVE if is_b(a["key"]))
 lane_html = (f'<div class="ln" role="tablist" aria-label="比べる宿">'
-             f'<button type="button" role="tab" id="ln-2" aria-selected="true">食事付きの宿<small>夕食・朝食つき {N2}軒</small></button>'
+             f'<button type="button" role="tab" id="ln-2" aria-selected="true">食事付きの宿<small>夕食・朝食付き {N2}軒</small></button>'
              f'<button type="button" role="tab" id="ln-b" aria-selected="false">朝食付きの宿<small>街・リゾート {NB}軒</small></button></div>') if NB else ""
 area_blocks = '<div class="regs">' + "".join(
     f'<div class="reg"><h3>{esc(r)}</h3><ul>' + "".join(f'<li><a href="#search" data-go-area="{a["key"]}">{esc(a["name"])}<small>{CNT[a["key"]]}軒</small></a></li>' for a in LIVE if a["region"] == r) + "</ul></div>" for r in REGIONS) + "</div>"
@@ -158,7 +158,7 @@ def _picks(mi, lane="2", reg=None):
         rows.append((h, v, days, gap))
     cheap = sorted(rows, key=lambda r: r[1])[:5]          # Pythonのsortも安定ソート＝JSと同じ順
     gapr = sorted([r for r in rows if r[3] > 0], key=lambda r: -r[3])[:5]
-    return (f'{m["m"]}月泊で', "".join(_pcard(h, i, m, v, d, 0) for i, (h, v, d, g) in enumerate(cheap)),
+    return (f'{m["m"]}月の宿泊で', "".join(_pcard(h, i, m, v, d, 0) for i, (h, v, d, g) in enumerate(cheap)),
             "".join(_pcard(h, i, m, v, d, g) for i, (h, v, d, g) in enumerate(gapr)))
 # ---- TOP5は地方で絞る（全国だと各地のビジネスホテルが並びがち。2026/11/10）
 #      はじめは「関東・伊豆」。ほかの地方は top-picks/r<番号>.json に分けて置き、タブを押したときだけ読む（トップを重くしない）
@@ -270,7 +270,7 @@ page = f"""<!doctype html>
         <label class="fld" id="w-range" hidden><span>前後の日も見る</span>
           <select id="f-range"><option value="0">この日だけ</option><option value="1">前後1日も見る</option><option value="3">前後3日も見る（記念日など）</option></select></label>
         <label class="fld" id="w-wd"><span>曜日・泊数</span>
-          <select id="f-wd"><option value="all">こだわらない</option><option value="sat">土曜泊</option><option value="wk">日〜木泊</option><option value="n2">2泊する（合計が安い2日）</option></select></label>
+          <select id="f-wd"><option value="all">こだわらない</option><option value="sat">土曜泊</option><option value="wk">日〜木曜泊</option><option value="n2">2泊する（合計が安い2日）</option></select></label>
         <label class="fld" id="w-ppl"><span>泊まる人数</span>
           <select id="f-ppl"><option value="1-0">大人1人</option><option value="2-0" selected>大人2人</option><option value="3-0">大人3人</option><option value="4-0">大人4人</option><option value="5-0">大人5人</option><option value="2-1">大人2＋子ども1</option><option value="2-2">大人2＋子ども2</option><option value="2-3">大人2＋子ども3</option><option value="1-1">大人1＋子ども1</option></select></label>
         <button type="submit" class="go" id="f-go">神日を探す</button>

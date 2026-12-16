@@ -592,6 +592,29 @@ def nt_html(rows):
             f'<thead><tr><th scope="row">泊まる日</th>{th}</tr></thead><tbody><tr><th scope="row">ふだんの土曜とくらべて</th>{td}</tr></tbody></table></div>')
 
 
+HC_ON = False   # 本人OKのあと True に（2026/12/16）
+HC_BASE, HC_STAR = 70000, 4.5   # ハイクラス＝ふだんの土曜が2名1泊2食で¥70,000以上・口コミ★4.5以上（2026/12/16）
+
+
+def hc_list(nights, sats, n=10):
+    """ハイクラスだけど、連休中も値上がりしていない宿：連休の夜（休みの前の日）のいちばん安い日 ÷ その宿のふだんの土曜。上がり方の小さい順"""
+    out = []
+    for no, h in H.items():
+        if h.get("avg", 0) < HC_STAR: continue
+        b = [price(no, s) for s in sats if price(no, s)]
+        if len(b) < 2 or statistics.median(b) < HC_BASE: continue
+        bs = statistics.median(b)
+        rs = [(price(no, d) / bs, d, price(no, d)) for d in nights if d > TODAY and price(no, d)]
+        if rs: r, d, p = min(rs); out.append((r, -h.get("avg", 0), no, d, p, bs))
+    out.sort()
+    return [x for x in out if x[0] <= 1.10][:n]
+
+
+def hc_say(r, bs):
+    v = round((r - 1) * 100); b = f"ふだんの土曜 {yen(round(bs, -2))}"
+    return f"{b}と同じ" if v == 0 else (f"{b}より{-v}%安い" if v < 0 else f"{b}より{v}%高いだけ")
+
+
 def area_nights(n0, n1, top=12):
     """エリアごとに、この連休でいちばん安い夜（宿の料金の真ん中の値がいちばん低い夜）"""
     nights = [n0 + day(i) for i in range((n1 - n0).days + 1) if n0 + day(i) > TODAY]
@@ -729,6 +752,13 @@ def rp_page(cfg, prev, nxt):
     cr, inwin = cheapest_nights(n0, n1 + day(1), n=10)
     hot = ('<section class="rsec"><h2>この連休で、いちばん安い日（宿）</h2><p class="rlead">表の日の中で、宿ごとにいちばん安い日の料金です。</p><ol class="rl">'
            + "".join(item(j + 1, no, d, p, base, "") for j, (p, d, no) in enumerate(cr)) + "</ol></section>") if cr else ""
+    # ハイクラスだけど、値上がりしていない宿（2026/12/16。安い順だと手頃なホテルばかり並ぶので、連休の夜に上がり方が小さい上質な宿に）
+    hn = [ev["a"] + day(k) for k in range(ev["n"] - 1)] if ev["n"] >= 2 else []
+    hc = hc_list(hn, sats) if hn and HC_ON else []
+    if len(hc) >= 5:
+        hot = (f'<section class="rsec"><h2>ハイクラスなのに、この連休も値上がりしていない宿</h2>'
+               f'<p class="rlead">ふだんの土曜が2名¥{HC_BASE:,}以上・口コミ★{HC_STAR}以上の宿で、連休中（{lab(hn[0])}〜{lab(hn[-1])}泊）も料金が上がっていない順です。</p><ol class="rl">'
+               + "".join(item(j + 1, no, d, p, base, f'<span class="rs">{hc_say(r, bs)}</span>') for j, (r, _, no, d, p, bs) in enumerate(hc)) + "</ol></section>")
     # エリア別
     ar = area_nights(n0, n1)
     arl = "".join(f'<li><a href="{base}areas/{a}/?ym={d:%Y-%m}">{esc(AREA_JA.get(a, a))}<span>{lab(d)}泊がいちばん安い</span></a></li>' for _, a, d, m in ar)
@@ -813,7 +843,7 @@ def ratio_rows(nights, sats):
 
 
 def weekday_night(d):
-    """平日の夜（日〜木泊で、次の日が休みでない夜）"""
+    """平日の夜（日〜木曜泊で、次の日が休みでない夜）"""
     return not rest(d + day(1)) and not hol(d)
 
 
@@ -868,7 +898,7 @@ def kisetsu_page(cfg):
     if lo is not None:
         sm += f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo["d"])}泊</span> {say(lo)}</li>'
         if cfg["grid"] and lw is not None and lw is not lo:
-            sm += f'<li>平日（日〜木泊）でいちばん安い日：<b>{lab(lw["d"])}泊</b> {say(lw)}</li>'
+            sm += f'<li>平日（日〜木曜泊）でいちばん安い日：<b>{lab(lw["d"])}泊</b> {say(lw)}</li>'
         if hi is not lo and round(hi["r"] * 100) > 0:
             sm += f'<li>いちばん高い日：{lab(hi["d"])}泊 ふだんの土曜より約{round(hi["r"] * 100)}%高い</li>'
     else:

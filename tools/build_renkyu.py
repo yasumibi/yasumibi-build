@@ -96,7 +96,7 @@ def item(i, r, base):
   <img class="rt" src="{esc(info.get('thumb',''))}" alt="" loading="lazy" width="96" height="64">
   <div class="rb">
     {name}<span class="rm">{esc(place_of(h))}｜★{h.get('avg',0):.2f}</span>
-    <div class="rp"><span class="lb">いちばん安い夜 {lab(r['lo'][0])}泊</span><b>{yen(r['lo'][1])}</b></div>
+    <div class="rp"><span class="lb">いちばん安い日 {lab(r['lo'][0])}泊</span><b>{yen(r['lo'][1])}</b></div>
     <div class="rs">{lab(r['ref'][0])}泊（{yen(r['ref'][1])}）より <b>{r['save']:,}円安い</b></div>
   </div>
   <a class="rgo" href="{esc(rk_link(r['no'], r['lo'][0]))}"{bk_attr(r['no'], r['lo'][0])} target="_blank" rel="noopener sponsored">楽天トラベルで見る</a>
@@ -145,8 +145,8 @@ def page(body, cs, base):
     v = ver("site.css"), ver("hotel.css"), ver("top.css", "otoku.css", "rank.css")
     path = "renkyu/"
     longest = max((c["n"] for c in cs), default=0)
-    title = "有給1日でつくれる連休｜連休のいちばん安い夜がわかる｜YASUMIBI"
-    desc = "平日を1日休むだけで4連休以上になる日と、その連休でいちばん安く泊まれる夜を、口コミ★4.3以上の宿の料金から毎日計算。"
+    title = "有給1日でつくれる連休｜連休のいちばん安い日がわかる｜YASUMIBI"
+    desc = "平日を1日休むだけで4連休以上になる日と、その連休でいちばん安く泊まれる日を、口コミ★4.3以上の宿の料金から毎日計算。"
     return f"""<!doctype html>
 <html lang="ja">
 <head>
@@ -171,10 +171,10 @@ def page(body, cs, base):
 {site_header(base, "features")}
 <main class="gin ok rkp">
   <nav class="crumb" aria-label="現在地"><a href="{base}">ホーム</a><span aria-hidden="true">›</span><span>有給1日でつくれる連休</span></nav>
-  <header class="ok-hd"><h1>有給1日でつくれる連休</h1><p>この先の半年、平日を1日休むだけで4連休以上になる日は<b>{len(cs)}回</b>。最長は<b>{longest}連休</b>。連休の中で、いちばん安く泊まれる夜も出しました。</p></header>
+  <header class="ok-hd"><h1>有給1日でつくれる連休</h1><p>この先の半年、平日を1日休むだけで4連休以上になる日は<b>{len(cs)}回</b>。最長は<b>{longest}連休</b>。連休の中で、いちばん安く泊まれる日も出しました。</p></header>
   {body}
   <p class="gd-next"><a href="{base}renkyu/2027/">2027年の連休カレンダーを見る →</a></p>
-  <p class="fine">※★4.3以上＝楽天トラベルの口コミ評価4.3以上（口コミ50件以上。ハイクラスの宿は20件以上・★4.6以上）の宿。大人2名・1室・1泊2食付きの最安プラン（2名合計・税込）。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。連休の最終日はチェックアウトの日として、泊まる夜に含めていません。宿の写真：楽天トラベル</p>
+  <p class="fine">※★4.3以上＝楽天トラベルの口コミ評価4.3以上（口コミ50件以上。ハイクラスの宿は20件以上・★4.6以上）の宿。大人2名・1室・1泊2食付きの最安プラン（2名合計・税込）。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。連休の最終日はチェックアウトの日として、泊まる日に含めていません。宿の写真：楽天トラベル</p>
 </main>
 """ + footer(base) + tabbar(base, "") + "</body></html>\n"
 

@@ -79,7 +79,7 @@ def build(area):
         sm += f'<li>{kd(s)}：<b>{rg(s)}</b>（ふだんの同じ曜日の約{r:.1f}倍）。外すと<b>約{round((1 - 1 / r) * 100)}%安い</b>{ev(s)}</li>'
     ok = [d for d, (r, n, k, kind) in js.items() if kind == "ふだん" and r < F.HIGH and d > TODAY + dt.timedelta(days=14)]
     lo = min(ok, key=lambda d: (meds[d][0], d)) if ok else None
-    if lo: sm += f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo)}泊</span>（{esc(nm)}の宿の真ん中の料金 ¥{int(meds[lo][0]):,}）</li>'
+    if lo: sm += f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo)}泊</span>（この日の{esc(nm)}の宿の料金の目安 ¥{round(meds[lo][0], -2):,.0f}）</li>'
     secs = ""
     for s in st[:2]:
         secs += (f'<section class="rsec"><h2>{rg(s)}の前後の、日ごとの宿代</h2>' + (f'<p class="rlead">{esc(event_of(area, s))}。</p>' if event_of(area, s) else "") + f'{table(js, s[0] - 3 * D1, s[-1] + 3 * D1)}'

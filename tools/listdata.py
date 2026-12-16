@@ -204,7 +204,7 @@ def list_section(area, base, src=None, ym=None):
     AJ = {a["key"]: a["name"] for a in LIVE}
     if area:
         rows, n = first_rows(area, base, ym)
-        more = f'<button type="button" class="more2" id="lmore"{"" if n > FIRST else " hidden"}>もっと見る（あと{n - FIRST}軒）</button>'
+        more = f'<button type="button" class="more2" id="lmore"{"" if n > FIRST else " hidden"}>もっと見る（あと{max(n - FIRST, 0)}軒）</button>'
         title = f'{esc(AJ[area])}の宿'
         meal = f'<span class="meal" id="lmeal">{meal_ja(area)}</span>'
         cnt = f"{n}軒"

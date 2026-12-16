@@ -2,7 +2,7 @@
 
 指標（最初に開く月 KY/KM の料金で計算。年末年始は除く）
  - ずらし甲斐   ：土曜泊の平均 − 神日（その月の最安）。大きいほど、日をずらすと得。
- - 土曜ペナルティ：土曜泊の平均 ÷ 日〜木泊の平均。1.00に近いほど、土曜でも高くならない。
+ - 土曜ペナルティ：土曜泊の平均 ÷ 日〜木曜泊の平均。1.00に近いほど、土曜でも高くならない。
  - 神日の多さ   ：神日から+5%以内で泊まれる日数。多いほど日程を合わせやすい。
  - いつ行く？   ：エリアの宿の「月の最安」の中央値を、月ごとに並べる。
 """
@@ -107,15 +107,15 @@ def ranking_block(rid, title, lead, rows, fmt, base, show_area=False, n=TOPN, qu
 
 # 行の下の一言：何と比べて、いくら安い（高い）かを文で書く。記号（−・→・+0円）だけで伝えない。2026/11/12
 F_GAP = lambda s: f"土曜泊の平均（{yen(s['sa'])}）より <b>{s['gap']:,}円安い</b>"
-F_PEN = lambda s: ("土曜泊のほうが、日〜木泊より安い" if s["sa"] < s["wa"] else "土曜泊も、日〜木泊と同じ料金" if s["sa"] == s["wa"]
-                   else f"土曜泊は、日〜木泊より <b class=\"up\">{s['sa'] - s['wa']:,}円高い</b>")
+F_PEN = lambda s: ("土曜泊のほうが、日〜木曜泊より安い" if s["sa"] < s["wa"] else "土曜泊も、日〜木曜泊と同じ料金" if s["sa"] == s["wa"]
+                   else f"土曜泊は、日〜木曜泊より <b class=\"up\">{s['sa'] - s['wa']:,}円高い</b>")
 F_NEAR = lambda s: f"{s['ndays']}日のうち{s['near']}日が、神日に近い料金"
 
 
 def _name(s): return esc(H[s["no"]]["name"])
 Q_GAP = lambda s: f"1位の{_name(s)}は、土曜から神日にずらすと{s['gap']:,}円安くなります。"
-Q_PEN = lambda s: (f"1位の{_name(s)}は、土曜泊でも、日〜木泊との差は{s['sa'] - s['wa']:,}円です。"
-                   if s["sa"] > s["wa"] else f"1位の{_name(s)}は、土曜泊のほうが日〜木泊より安くなっています。")
+Q_PEN = lambda s: (f"1位の{_name(s)}は、土曜泊でも、日〜木曜泊との差は{s['sa'] - s['wa']:,}円です。"
+                   if s["sa"] > s["wa"] else f"1位の{_name(s)}は、土曜泊のほうが日〜木曜泊より安くなっています。")
 Q_NEAR = lambda s: f"1位の{_name(s)}は、{s['ndays']}日のうち{s['near']}日が神日に近い料金です。"
 
 
@@ -202,7 +202,7 @@ def page(path, title, desc, crumb, h1, lead, body, base, cv="", js="", cur="feat
   <nav class="crumb" aria-label="現在地">{crumb}</nav>
   {cv}<header class="ok-hd"><h1>{h1}</h1>{f"<p>{lead}</p>" if lead else ""}</header>
   {body}
-  <p class="fine">※{COND_PLAN}（2名合計・税込）。{KY}年{KM}月泊の料金で計算（年末年始・過ぎた日は除く）。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>
+  <p class="fine">※{COND_PLAN}（2名合計・税込）。{KY}年{KM}月の宿泊料金で計算（年末年始・過ぎた日は除く）。料金は楽天トラベルの{esc(ASOF)}時点のもので、毎日更新しています。宿の写真：楽天トラベル</p>
 </main>
 """ + footer(base) + tabbar(base, "") + js + "</body></html>\n"
 
@@ -236,11 +236,11 @@ for a in AREAS:
     if _af.get("lows"):
         _rows.append(("安い月", "・".join(f"{m}月" for m in _af["lows"])))
         if _af["mdiff"] >= 1000: _rows.append(("高い月", f'{_af["high"]}月（安い月より{_yen(_af["mdiff"])}ほど高い）'))
-    # 「曜日」の行（土曜と日〜木泊の差）は外す。土曜との差は、上の「土曜より安い日」（土曜と神日の差）に一本化（2026/11/20）
+    # 「曜日」の行（土曜と日〜木曜泊の差）は外す。土曜との差は、上の「土曜より安い日」（土曜と神日の差）に一本化（2026/11/20）
     for _k in ("ny", "gw"):
         if _k in _af:
             _x = _af[_k]
-            _rows.append((_x["lab"], f'日〜木泊より{_yen(_x["diff"])}ほど高い' if _x["diff"] >= 1000 else "日〜木泊とほぼ同じ"))
+            _rows.append((_x["lab"], f'日〜木曜泊より{_yen(_x["diff"])}ほど高い' if _x["diff"] >= 1000 else "日〜木曜泊とほぼ同じ"))
     if _af.get("best"):
         _b = _af["best"]; _d = _b["d"]
         _rows.append(("いちばん安い日", f'{_d.month}/{_d.day}({WD_JA[_d.weekday()]})泊・{_yen(_b["v"])}（{_b["name"]}）'))
@@ -306,13 +306,13 @@ for a in AREAS:
         body += when_block(_af)
         # ランキング4つは、タブで1つずつ見せる（2026/12/1。縦に4つ並べるとスマホで約2,500px。中身はページに残すので検索にも残る）
         _tabs = [("gap", "ずらすと安い", ranking_block("gap", "土曜から神日にずらすと安い宿", "土曜泊の平均料金と、神日の料金の差が大きい順。", gap, F_GAP, base, quip=Q_GAP)),
-                 ("pen", "土曜も安い", ranking_block("pen", "土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木泊の料金の差が小さい順。", pen, F_PEN, base, quip=Q_PEN)),
+                 ("pen", "土曜も安い", ranking_block("pen", "土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木曜泊の料金の差が小さい順。", pen, F_PEN, base, quip=Q_PEN)),
                  ("cospa", "★4.5で安い", ranking_block("cospa", "口コミ★4.5以上で、神日の料金が安い宿", "口コミ★4.5以上の宿を、神日の料金が安い順。", cospa(nos), F_COSPA, base, quip=Q_COSPA)),
                  ("near", "料金が安定", ranking_block("near", "日程を問わず、料金が安定している宿", "神日に近い料金の日が多い順。", near, F_NEAR, base, quip=Q_NEAR))]
         _tabs = [(k, t, h.replace('<section class="rsec"', '<section class="rsec rk4-p"').replace("<h2 ", "<h3 ").replace("</h2>", "</h3>")) for k, t, h in _tabs if h]
         if _tabs:
             body += (f'<section class="rsec rk4" id="rank" aria-labelledby="rank-h"><h2 id="rank-h">{esc(nm)}の宿ランキング</h2>'
-                     f'<p class="rlead">{KM}月泊の料金で比べています。</p><div class="rk4-t" role="radiogroup" aria-label="ランキングの種類">'
+                     f'<p class="rlead">{KM}月の宿泊料金で比べています。</p><div class="rk4-t" role="radiogroup" aria-label="ランキングの種類">'
                      + "".join(f'<input type="radio" name="rk4" id="rk4-{k}"{" checked" if i == 0 else ""}><label for="rk4-{k}">{t}</label>' for i, (k, t, _) in enumerate(_tabs))
                      + "</div>" + "".join(h for _, _, h in _tabs) + "</section>")
     # このエリアの宿をすべて（たたんだ一覧）。一覧・ランキングに出ない宿のページにも、検索エンジンがたどり着けるように（2026/11/16）
@@ -346,7 +346,7 @@ for a in AREAS:
     if _g and _lo:   # 検索結果の説明文：答え（安い時期・曜日）→ 日にちで変わる額 → 比べた範囲（2026/11/30 案A）
         _sub = ask.replace("の安い時期", "").replace("が安い時期", "")   # 有馬温泉／仙台のホテル
         _kind = "ホテル" if is_b(a["key"]) else "宿"
-        _wp = {"土曜以外": "、土曜以外の泊まり", "日〜木泊": "、日〜木曜の泊まり"}.get(_wd, "") if _g["med"] >= 10000 else ""
+        _wp = {"土曜以外": "、土曜以外の泊まり", "日〜木曜泊": "、日〜木曜の泊まり"}.get(_wd, "") if _g["med"] >= 10000 else ""
         desc = (f"{_sub}がいちばん安いのは{_lo}{_wp}。"
                 + (f"土曜より2人で約{man(_g['med'])}安い日があります。" if _g["med"] >= 10000 else f"土曜でも料金が変わりにくく、差は2人で約{man(_g['med'])}。")
                 + f"★4.3以上の{_kind}{len(nos)}軒を、半年分すべての日で毎日比べています。")
@@ -404,7 +404,7 @@ for L in LANES:
           f'<a href="{base}{L["other"][0]}">{L["other"][1]}のランキングを見る →</a></p>') if any(is_b(H[no]["area"]) != L["b"] for no in H) else ""
     body = sw
     body += ranking_block("gap", "全国・土曜から神日にずらすと安い宿", "土曜泊の平均料金と、神日の料金の差が大きい順。", gap, F_GAP, base, True, 5, quip=Q_GAP)
-    body += ranking_block("pen", "全国・土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木泊の料金の差が小さい順。", pen, F_PEN, base, True, 5, quip=Q_PEN)
+    body += ranking_block("pen", "全国・土曜泊でも料金が上がりにくい宿", "土曜泊と日〜木曜泊の料金の差が小さい順。", pen, F_PEN, base, True, 5, quip=Q_PEN)
     body += ranking_block("cospa", "全国・口コミ★4.5以上で、神日の料金が安い宿", "口コミ★4.5以上の宿を、神日の料金が安い順。", cospa(allnos), F_COSPA, base, True, 5, quip=Q_COSPA)
     body += f'<section class="rsec"><h2>エリア別のランキング</h2><div class="reg"><ul>{links}</ul></div></section>'
     tl = "全国の宿ランキング" if not L["b"] else "全国の宿ランキング（朝食付き）"

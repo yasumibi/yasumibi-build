@@ -356,12 +356,12 @@ body = ""
 wr = [(f"{k}曜泊", statistics.median(wd[k]), "") for k in "日月火水木" if len(wd.get(k, [])) >= 5]
 if wr:
     bk = min(wr, key=lambda r: r[1])
-    body += sec("曜日ごとの料金", f"鬼怒川の宿の、曜日ごとの料金（日〜木泊）|いちばん安いのは<b>{bk[0]}</b>", bars(wr))
+    body += sec("曜日ごとの料金", f"鬼怒川の宿の、曜日ごとの料金（日〜木曜泊）|いちばん安いのは<b>{bk[0]}</b>", bars(wr))
 its = [item(i + 1, no, yen(v), f"平日の神日 {lab(d)}", (f"土曜泊の平均より <b>{sa - v:,}円安い</b>" if sa > v else ""), d) for i, (v, no, d, sa) in enumerate(rows)]
-body += sec("平日に泊まるなら、この宿・この日", "日〜木泊だけで、宿ごとにいちばん安い日。", ol(its),
+body += sec("平日に泊まるなら、この宿・この日", "日〜木曜泊だけで、宿ごとにいちばん安い日。", ol(its),
             f"1位の{esc(H[rows[0][1]]['name'])}は、平日なら{yen(rows[0][0])}です。" if rows else "")
 write("kinugawa-heijitsu", page("kinugawa-heijitsu", "kinugawa", "kinugawa-cover.jpg", "鬼怒川・平日", "鬼怒川の宿、平日でいちばん安い日",
-      "週末は混む鬼怒川も、平日は安くなります。日曜〜木曜の夜だけで、いちばん安い日を探しました。", body, "日〜木泊のみ。"))
+      "週末は混む鬼怒川も、平日は安くなります。日曜〜木曜の宿泊だけで、いちばん安い日を探しました。", body, "日〜木曜泊のみ。"))
 made.append("kinugawa-heijitsu")
 
 # 9. 下呂・下呂の食事の評価が高い宿の神日
@@ -426,10 +426,10 @@ if br:
     bb = min(br, key=lambda r: r[1])
     body += sec("連休ごとの料金", f"有馬の宿の、連休ごとの料金|いちばん安いのは<b>{bb[0]}</b>の連休", bars(br))
 its = [item(i + 1, no, yen(v), f"連休中の神日 {lab(d)}", f"{a.month}/{a.day}〜{b.month}/{b.day}の連休", d) for i, (v, no, d, (a, b)) in enumerate(rows)]
-body += sec("連休でも安い宿", "3日以上続く休みの中の夜だけで、宿ごとにいちばん安い日。", ol(its),
+body += sec("連休でも安い宿", "3日以上続く休みの中の日だけで、宿ごとにいちばん安い日。", ol(its),
             f"1位の{esc(H[rows[0][1]]['name'])}は、連休中でも{yen(rows[0][0])}です。" if rows else "")
 write("arima-renkyu", page("arima-renkyu", "arima", "arima-view.jpg", "有馬・連休", "有馬の宿、連休中でも安い日",
-      "連休はどこも高い。それでも、有馬には連休中に安くなる夜がある。3連休以上の夜だけで、いちばん安い日を探しました。", body,
+      "連休はどこも高い。それでも、有馬には連休中に安くなる日がある。3連休以上の日だけで、いちばん安い日を探しました。", body,
       "連休＝土日・祝日が3日以上続く休み。年末年始は除きます。"))
 made.append("arima-renkyu")
 
@@ -580,7 +580,7 @@ for no in SP:
         rows.append((dv - v, no, d, v, dv))
 rows.sort(key=lambda r: -r[0])
 its = [item(i + 1, no, yen(v), f"前後の週の神日 {lab(d)}", (f"雪まつり中（{yen(dv)}）より <b>{g:,}円安い</b>" if g > 0 else "雪まつり中とほぼ同じ料金"), d) for i, (g, no, d, v, dv) in enumerate(rows)]
-body += sec("前後の週にずらすと、安くなる宿", "同じ宿の、雪まつり期間中のいちばん安い夜と、前後の週のいちばん安い夜の差。", ol(its),
+body += sec("前後の週にずらすと、安くなる宿", "同じ宿の、雪まつり期間中のいちばん安い日と、前後の週のいちばん安い日の差。", ol(its),
             "")
 write("sapporo-yukimatsuri", page("sapporo-yukimatsuri", "sapporo", "sapporo-snow.jpg", "札幌・雪まつり", "さっぽろ雪まつりの週と前後の週の料金",
       "2027さっぽろ雪まつりは2月4日（木）〜11日（木・祝）。その週と前後の週で、宿の料金を比べました。", body,
@@ -627,7 +627,7 @@ made.append("machi-onsen-2man")
 # ---- 既存エリアの2本目以降
 import re as _re
 def wk_sat(no):
-    """(土曜泊の平均, 日〜木泊の平均)。どちらかが2日未満なら None。"""
+    """(土曜泊の平均, 日〜木曜泊の平均)。どちらかが2日未満なら None。"""
     ns = nights(no)
     sa = [v for d, v in ns if d.weekday() == 5]; wk = [v for d, v in ns if d.weekday() in (6, 0, 1, 2, 3)]
     return (statistics.mean(sa), statistics.mean(wk)) if len(sa) >= 2 and len(wk) >= 2 else None
@@ -646,15 +646,15 @@ for no in area_nos("hakone"):
     ws = wk_sat(no); k = kami(no)
     if ws and k: rows.append((ws[0] - ws[1], no, ws, k))
 rows.sort(key=lambda r: -r[0])
-its = [item(i + 1, no, yen(k[1]), f"神日 {lab(k[0])}", f"日〜木泊の平均（{yen(ws[1])}）は、土曜泊の平均（{yen(ws[0])}）より <b>{g:,.0f}円安い</b>", k[0]) for i, (g, no, ws, k) in enumerate(rows) if g > 0]
+its = [item(i + 1, no, yen(k[1]), f"神日 {lab(k[0])}", f"日〜木曜泊の平均（{yen(ws[1])}）は、土曜泊の平均（{yen(ws[0])}）より <b>{g:,.0f}円安い</b>", k[0]) for i, (g, no, ws, k) in enumerate(rows) if g > 0]
 body = ""
 if rows:
     gs = [r[0] for r in rows]
-    body += sec("土曜泊と日〜木泊の料金の差", f"露天風呂付き客室のある箱根の宿{len(rows)}軒|土曜泊は、日〜木泊より<b>約{statistics.median(gs):,.0f}円高い</b>", "", "")
-body += sec("平日に泊まると差が大きい宿", "土曜泊の平均と、日〜木泊の平均の差が大きい順。", ol(its),
+    body += sec("土曜泊と日〜木曜泊の料金の差", f"露天風呂付き客室のある箱根の宿{len(rows)}軒|土曜泊は、日〜木曜泊より<b>約{statistics.median(gs):,.0f}円高い</b>", "", "")
+body += sec("平日に泊まると差が大きい宿", "土曜泊の平均と、日〜木曜泊の平均の差が大きい順。", ol(its),
             f"1位の{esc(H[rows[0][1]]['name'])}は、平日にすると平均{rows[0][0]:,.0f}円安くなります。" if its else "")
 write("hakone-rotenburo", page("hakone-rotenburo", "hakone", "hakone-torii.jpg", "箱根・露天風呂付き客室", "箱根の露天風呂付き客室、土曜と平日の料金差",
-      "露天風呂付き客室は、箱根でも人気が高い。土曜泊と日〜木泊で、同じ宿の料金がどれだけ違うかを比べました。", body,
+      "露天風呂付き客室は、箱根でも人気が高い。土曜泊と日〜木曜泊で、同じ宿の料金がどれだけ違うかを比べました。", body,
       "「露天風呂付き客室」は楽天トラベルの宿の紹介文・設備情報をもとにしています。表示の料金は露天風呂付きの部屋とは限りません。"))
 made.append("hakone-rotenburo")
 
@@ -706,14 +706,14 @@ for no in area_nos("beppu"):
     ws = wk_sat(no); k = kami(no)
     if ws and k: rows.append((ws[0] - ws[1], no, ws, k))
 rows.sort(key=lambda r: (r[0], r[3][1]))
-its = [item(i + 1, no, yen(k[1]), f"神日 {lab(k[0])}", (f"土曜泊の平均（{yen(ws[0])}）は、日〜木泊の平均より {g:,.0f}円高い" if g > 0 else "土曜泊の平均のほうが、日〜木泊の平均より安い"), k[0]) for i, (g, no, ws, k) in enumerate(rows)]
+its = [item(i + 1, no, yen(k[1]), f"神日 {lab(k[0])}", (f"土曜泊の平均（{yen(ws[0])}）は、日〜木曜泊の平均より {g:,.0f}円高い" if g > 0 else "土曜泊の平均のほうが、日〜木曜泊の平均より安い"), k[0]) for i, (g, no, ws, k) in enumerate(rows)]
 q = ""
 if rows:
     q = (f"1位の{esc(H[rows[0][1]]['name'])}は、土曜と平日の差が{max(0, rows[0][0]):,.0f}円です。"
          f"別府の{len(rows)}軒では、土曜泊は平日より約{statistics.median(r[0] for r in rows):,.0f}円高い。")
 write("beppu-doyou", page("beppu-doyou", "beppu", "beppu-chinoike.jpg", "別府・土曜泊", "土曜泊でも料金が上がりにくい別府の宿",
-      "温泉地は、土曜泊が高くなりがち|土日しか休めない人向けに、<b>土曜泊と日〜木泊の差が小さい順</b>",
-      sec("土曜の値上がりが小さい順", "土曜泊の平均と、日〜木泊の平均の差。", ol(its, 8), q), "期間はこの先の半年。"))
+      "温泉地は、土曜泊が高くなりがち|土日しか休めない人向けに、<b>土曜泊と日〜木曜泊の差が小さい順</b>",
+      sec("土曜の値上がりが小さい順", "土曜泊の平均と、日〜木曜泊の平均の差。", ol(its, 8), q), "期間はこの先の半年。"))
 made.append("beppu-doyou")
 
 # 23. 伊豆高原・ペットと泊まれる宿の神日。
@@ -859,7 +859,7 @@ def rare_items(rows):
     return out
 
 r2, rb = rare_rows(False), rare_rows(True)
-body = sec("食事付きの宿（夕食・朝食つき）", f"口コミ100件以上の人気宿・ハイクラスの宿|この先半年で<b>空きが{RARE_MAX}日未満</b>の<b>{len(r2)}軒</b>（空きの少ない順）", ol(rare_items(r2), 10),
+body = sec("食事付きの宿（夕食・朝食付き）", f"口コミ100件以上の人気宿・ハイクラスの宿|この先半年で<b>空きが{RARE_MAX}日未満</b>の<b>{len(r2)}軒</b>（空きの少ない順）", ol(rare_items(r2), 10),
            (f"1位の{esc(H[r2[0][1]]['name'])}は、この先半年で空きが{r2[0][0]}日です。" if r2 else ""))
 if rb:
     body += sec("朝食付きの宿（街・リゾート）", f"京都・沖縄・北海道の街などの宿。同じ基準で{len(rb)}軒。", ol(rare_items(rb), 10))
@@ -934,16 +934,16 @@ for _a, _t in AF.AUTO:
         _note += "2泊とも同じ最安プランで計算した目安（連泊プランで変わることがあります）。金・土の2泊＝金曜から2泊の合計の真ん中の値（この先半年）。"
     elif _t == "doyou":
         rows = _r["rows"]; med = _r["med"] * 100
-        _lead = (f"{_nm}の宿の土曜泊は、日〜木泊より<b>約{med:.0f}%高い</b>|"
+        _lead = (f"{_nm}の宿の土曜泊は、日〜木曜泊より<b>約{med:.0f}%高い</b>|"
                  f"土曜でも10%以内しか上がらない宿：<b>{len(rows)}軒</b>")
         _title = f"土曜でも安い、{_nm}の宿｜土曜の値上がり10%以内の{len(rows)}軒｜YASUMIBI"
-        _desc = (f"{_nm}の★4.3以上・{_pl}の宿の土曜泊は、日〜木泊より約{med:.0f}%高い。土曜でも10%以内しか上がらない{len(rows)}軒と、"
+        _desc = (f"{_nm}の★4.3以上・{_pl}の宿の土曜泊は、日〜木曜泊より約{med:.0f}%高い。土曜でも10%以内しか上がらない{len(rows)}軒と、"
                  f"いちばん安い土曜を毎日更新。土日しか休めない人へ。")
         def _up(u): r = round(u * 100); return f"+{r}%" if r > 0 else (f"−{-r}%" if r < 0 else "±0%")
-        its = [item(i + 1, no, yen(v), f"いちばん安い土曜 {lab(d)}", (f"土曜泊の平均は、日〜木泊の平均より{round(up * 100)}%高い" if round(up * 100) > 0 else "土曜泊も、日〜木泊とほぼ同じ料金"), d)
+        its = [item(i + 1, no, yen(v), f"いちばん安い土曜 {lab(d)}", (f"土曜泊の平均は、日〜木曜泊の平均より{round(up * 100)}%高い" if round(up * 100) > 0 else "土曜泊も、日〜木曜泊とほぼ同じ料金"), d)
                for i, (up, no, sm, wm, d, v) in enumerate(rows)]
-        _body = sec("土曜でも値上がりが小さい宿", f"{_nm}で料金のある{_r['all']}軒のうち|土曜泊が、日〜木泊より<b>10%以内</b>しか高くない宿|並びは、いちばん安い土曜の料金が安い順", ol(its, 8))
-        _note += "上がる割合＝土曜泊の平均÷日〜木泊の平均。"
+        _body = sec("土曜でも値上がりが小さい宿", f"{_nm}で料金のある{_r['all']}軒のうち|土曜泊が、日〜木曜泊より<b>10%以内</b>しか高くない宿|並びは、いちばん安い土曜の料金が安い順", ol(its, 8))
+        _note += "上がる割合＝土曜泊の平均÷日〜木曜泊の平均。"
     write(_sl, page(_sl, _a, AF.IMG[_a], _eb, _h1, _lead, _body + af_related(_a, _sl), _note, title=_title, desc=_desc))
     made.append(_sl)
 

@@ -251,7 +251,7 @@ for meta in AREA["hotels"]:
     _lab0 = lambda d: f'{m0["m"]}/{d}({WD[(datetime.date(m0["y"], m0["m"], d).weekday() + 1) % 7]})'
     if mn0:
         _ds = [i + 1 for i, v in enumerate(m0["p"]) if v == mn0 and _ok0(i)]
-        k_days0 = f'{m0["m"]}月 ' + "・".join(_lab0(d) for d in _ds[:3]) + (f"など{len(_ds)}日" if len(_ds) > 3 else "") + "泊"
+        k_days0 = f'{m0["m"]}月 ' + "・".join(_lab0(d) for d in _ds[:3]) + (f"など{len(_ds)}日" if len(_ds) > 3 else "泊")
         k_price0 = f"¥{mn0:,}"
         _sat = [v for i, v in enumerate(m0["p"]) if v and _ok0(i) and datetime.date(m0["y"], m0["m"], i + 1).weekday() == 5
                 and not ((m0["m"] == 12 and i + 1 >= 29) or (m0["m"] == 1 and i + 1 <= 3))]
@@ -392,7 +392,7 @@ for meta in AREA["hotels"]:
         <div class="pills" role="group" aria-label="泊まる曜日">
           <button type="button" data-wd="all" aria-pressed="true">すべて</button>
           <button type="button" data-wd="sat" aria-pressed="false">土曜泊</button>
-          <button type="button" data-wd="wk" aria-pressed="false">日〜木泊</button>
+          <button type="button" data-wd="wk" aria-pressed="false">日〜木曜泊</button>
         </div>
         <div class="hcal" id="hcal" style="min-height:{_calh}px"></div>
         <div class="legend cal-lg"><span><i class="lg-min"></i>神日</span><span><i class="lg-t1"></i>+15%まで</span><span><i class="lg-t2"></i>+35%まで</span><span><i class="lg-t3"></i>それ以上</span><span><i class="lg-so"></i>満室</span></div>
