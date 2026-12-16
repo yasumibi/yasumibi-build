@@ -691,7 +691,7 @@ def gw_rank_html(base, h=None):
     co8 = sorted(on, key=lambda x: (x["core"], x["area"]))[:8]
     ct5 = sorted(ct, key=lambda x: (x["core"], x["area"]))[:5]
     pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>{h["short"]}の日ごとの宿代</span></a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
-    return (f'<section class="rsec"><h2>{h["short"]}の穴場：安く泊まれるエリア</h2>'
+    return (f'<section class="rsec"><h2>{h["short"]}で安く泊まれるエリア</h2>'
             f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜とくらべました。</p>'
             f'<h3 class="gr-h">温泉地・観光地：安い日を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
             f'<h3 class="gr-h">温泉地・観光地：{cs}の混む日でも、上がりにくいエリア</h3><ol class="gr-l">{li(co8, v_co)}</ol>'
