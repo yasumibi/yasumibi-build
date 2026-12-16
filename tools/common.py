@@ -682,7 +682,7 @@ def camp_link(url):
 
 
 _EV_JS = ("<script>(function(){var n=Date.now(),d=new Date(n+324e5),day=d.getUTCDate(),f=day%5==0&&day<=30,hit=0;"
-          "document.querySelectorAll('[data-ev-s]').forEach(function(x){if(hit&&x.getAttribute('data-ev-g')==hit)return x.remove();"
+          "document.querySelectorAll('[data-ev-s]').forEach(function(x){if(hit&&x.getAttribute('data-ev-g')==hit)return x.remove();if(x.hasAttribute('data-ev-w')&&innerWidth<+x.getAttribute('data-ev-w'))return x.remove();"
           "var ok=x.hasAttribute('data-ev-d')?f:(n>=+x.getAttribute('data-ev-s')&&n<=+x.getAttribute('data-ev-e'));"
           "if(ok){x.hidden=false;hit=x.getAttribute('data-ev-g')}else x.remove()})})();</script>")
 
@@ -718,7 +718,7 @@ def ev_corner(base):
 
 
 # GW・お盆の特集の案内（2026/12/16 本人OK）：スーパーSALEが終わる 2026/12/28 10:00 から LONG_HOLI の期間ごとに、同じ帯・箱で出す。
-# 押すとサイト内の特集ページへそのまま移る（窓は開かない）。クリックは GA4 の banner_click（campaign＝gw2027／obon2027、place＝side）
+# 押すとサイト内の特集ページへそのまま移る（窓は開かない）。出すのは幅1440px以上のPCだけ（スマホ・狭いPCは最初の画面の緑の帯があるので、黒い帯は5と0のつく日のクーポンに戻す。2026/12/16 本人OK）。クリックは GA4 の banner_click（campaign＝gw2027／obon2027、place＝side）
 LONG_BANNER_FROM = "2026-12-28T10:00:00+09:00"
 
 
@@ -729,7 +729,7 @@ def _long_blocks(base):
         e0 = _dt.datetime.combine(h["to"], _dt.time(23, 59, 59), JST)
         if e0 < _dt.datetime.now(JST): continue
         ts = lambda d: int(d.timestamp() * 1000)
-        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
+        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-w="1440" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
                    f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿代・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
                    f'data-link="{base}renkyu/2027/{h["slug"]}/" data-bn="{h["slug"]}2027" data-go="{h["short"]}の特集を見る"></section>')
     return out
