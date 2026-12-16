@@ -729,10 +729,38 @@ def _long_blocks(base):
         e0 = _dt.datetime.combine(h["to"], _dt.time(23, 59, 59), JST)
         if e0 < _dt.datetime.now(JST): continue
         ts = lambda d: int(d.timestamp() * 1000)
-        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-w="1440" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
-                   f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿代・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
-                   f'data-link="{base}renkyu/2027/{h["slug"]}/" data-bn="{h["slug"]}2027" data-go="{h["short"]}の特集を見る"></section>')
+        out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-w="1440" data-link="1">{_side_stack(base, h)}</section>')
     return out
+
+
+# PCの右の余白（幅1440px以上）：上に連休の特集、下にほかの特集4つ＋人気エリア（2026/12/16 本人OK）。写真は Wikimedia Commons（楽天の宿の写真は規約で使わない）
+SIDE_FEAT = [   # (場所, 見出し, ひとこと, 写真, 出す期間（なしはいつも）)
+    ("kisetsu/2027/sotsugyo/", "卒業旅行", "2〜3月、宿が安い日", "kusatsu-yubatake-night", ("2026-12-01", "2027-03-19")),
+    ("kisetsu/2027/haruyasumi/", "春休み", "3/20〜4/5、宿が安い日", "kusatsu-yubatake-night", ("2027-03-20", "2027-04-05")),
+    ("features/akogare/", "ハイクラスの宿", "安くなる日（全国）", "kyoto-pagoda-night", None),
+    ("features/yasui-jiki/", "国内旅行が安い時期", "121エリアの安い月", "hakodate-night", None),
+    ("features/doyou-heijitsu/", "土曜と平日", "宿代はいくら違う？", "atami-fireworks", None),
+]
+SIDE_AREAS = ["hakone", "atami", "kyoto", "karuizawa", "kusatsu", "arima"]
+SIDE_CREDIT = {"miyako-maehama-beach": ("Junyu-K", "CC BY-SA 4.0"), "kusatsu-yubatake-night": ("Aspere", "CC0"), "kyoto-pagoda-night": ("ttshr1970", "CC BY 3.0"),
+               "hakodate-night": ("Perry Li", "CC BY-SA 2.0"), "atami-fireworks": ("Izunosuke", "CC BY 3.0")}
+
+
+def _side_stack(base, h):
+    t = TODAY.isoformat()
+    bn = f'{h["slug"]}2027'
+    rows = [r for r in SIDE_FEAT if (not r[4] or r[4][0] <= t <= r[4][1]) and os.path.isfile(f"{OUT}/{r[0]}index.html")][:4]
+    im = lambda n: f'{base}assets/img/{n}-480.webp?v={img_v(n + "-480.webp")}'
+    used = ["miyako-maehama-beach"] + [r[3] for r in rows]
+    cr = "・".join(f"{SIDE_CREDIT[n][0]}（{SIDE_CREDIT[n][1]}）" for n in dict.fromkeys(used) if n in SIDE_CREDIT)
+    top = (f'<a class="gws-c gws-h" href="{base}renkyu/2027/{h["slug"]}/" data-bn="{bn}" data-bn-p="side">'
+           f'<span class="ph" style="background-image:url({im("miyako-maehama-beach")})"><span class="tg">{h["short"]}特集 2027</span></span>'
+           f'<span class="bd"><span class="ey">{"GOLDEN WEEK" if h["slug"] == "gw" else "SUMMER HOLIDAY"}</span><b>宿・ホテル代が<br>安い日は？</b><span class="go">特集を見る<i aria-hidden="true">→</i></span></span></a>')
+    li = "".join(f'<a class="gws-r" href="{base}{r[0]}" data-bn="side_{r[0].strip("/").split("/")[-1]}" data-bn-p="side_list"><span class="th" style="background-image:url({im(r[3])})"></span>'
+                 f'<span><b>{r[1]}</b><small>{r[2]}</small></span></a>' for r in rows)
+    ar = "".join(f'<a href="{base}areas/{k}/" data-bn="side_area_{k}" data-bn-p="side_area">{AREA_JA.get(k, k)}</a>' for k in SIDE_AREAS)
+    return (f'<div class="gws">{top}<div class="gws-c gws-l"><span class="ey">FEATURES ほかの特集</span>{li}'
+            f'<span class="ey ar">人気エリア</span><div class="gws-a">{ar}</div><p class="cr">写真：{cr}・Wikimedia Commons</p></div></div>')
 
 
 # トップのキャンペーンは、画面に大きく出さず「小さい帯 → 押すと開く」にする（2026/11/20 決定）。
@@ -744,6 +772,10 @@ _EVF_JS = r"""<script>(function(){function go(){
 var sec=document.querySelector('section.ev:not([hidden])');if(!sec||!window.HTMLDialogElement)return;
 var A=function(k){return sec.getAttribute(k)||''};
 var pre=A('data-pre')=='1',n=A('data-n'),s=A('data-s'),u=A('data-u'),L=A('data-link'),bn=A('data-bn');
+var G=sec.querySelector('.gws');if(G){document.body.appendChild(G);sec.remove();var fig=document.querySelector('figure');
+var y0=function(){return (fig?fig.getBoundingClientRect().bottom+scrollY:0)+28};
+var pin=function(){var y=y0();if(scrollY>y-76){G.classList.add('fx');G.style.top=''}else{G.classList.remove('fx');G.style.top=y+'px'}};
+addEventListener('scroll',pin,{passive:true});addEventListener('resize',pin);pin();return;}
 if(L){var f=document.createElement('div');f.className='evf';f.hidden=true;
 f.innerHTML='<a class="evf-o"><span class="lv gw"></span><span class="t"><b></b> <em></em></span><span class="u"></span><span class="op">見る</span></a><a class="evf-c"></a><button type="button" class="evf-x" aria-label="小さくする">×</button>';
 f.querySelector('.lv').textContent=A('data-lv');var b=f.querySelector('b');b.textContent=innerWidth<900?A('data-ns'):n;f.querySelector('em').textContent=s;f.querySelector('.u').textContent=u;
