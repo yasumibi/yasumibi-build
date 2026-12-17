@@ -53,8 +53,8 @@ page = f"""<!doctype html>
     <div class="mtabs" id="fv-months" role="tablist" aria-label="月"></div>
     <div class="pills" role="group" aria-label="泊まる曜日">
       <button type="button" data-fwd="all" aria-pressed="true">すべて</button>
-      <button type="button" data-fwd="sat" aria-pressed="false">土曜泊</button>
-      <button type="button" data-fwd="wk" aria-pressed="false">日〜木曜泊</button>
+      <button type="button" data-fwd="sat" aria-pressed="false">土曜</button>
+      <button type="button" data-fwd="wk" aria-pressed="false">平日</button>
     </div>
     <div class="fv-sum" id="fv-sum"></div>
     <div class="fv-tw"><table class="fv-t" id="fv-t"></table></div>

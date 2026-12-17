@@ -290,7 +290,7 @@ CARD_AFF = "https://hb.afl.rakuten.co.jp/hsc/58ad7ff1.00560306.58ad7ff2.3c792b49
 #   通常1倍（税抜100円につき1pt・誰でも）＋楽天カード通常分1倍（カード利用100円につき1pt）＋特典0.5倍（税抜200円につき1pt）
 #   （前の期間）予約 2026/8/31 10:00〜2026/11/30 9:59、宿泊 チェックアウト2027/1/31まで。今の期間は下の CARD_CAMP の上に書いた
 # https://www.rakuten-card.co.jp/campaign/rakuten_card/corp/ ：新規入会で2,000pt＋3回利用などで3,000pt（期間限定）
-# 「実質◯円」とは書かない。ポイントは宿代とは別に「◯円分戻る」と書き、楽天カードを使って増える分だけを示す。
+# 「実質◯円」とは書かない。ポイントは宿泊料金とは別に「◯円分戻る」と書き、楽天カードを使って増える分だけを示す。
 # キャンペーンが変わったら、ここを直す（hotel.js・top.js はページに埋めたこの値を使う）。
 # 2026/11/30 確認：新しい期間に切り替わった（エントリー・予約 2026/11/30 10:00〜2027/2/26 9:59、旅行 2026/11/30〜2027/4/30。
 #   チェックイン日とチェックアウト日の両方が期間内。国内宿泊のみ・楽パック対象外。楽天カードは2.5倍（キャンペーン分0.5倍））
@@ -364,7 +364,7 @@ def tile_img(base, img, sizes, attrs=""):
 
 # ---- その宿だけの「安い日のまとめ」（毎日の料金から作る文。宿ページの最初に出す）
 def price_summary(no):
-    """この先半年の料金から、いちばん安い日・土曜泊と日〜木曜泊の差・月ごとの差を出す。料金が少なければ None。"""
+    """この先半年の料金から、いちばん安い日・土曜と平日の差・月ごとの差を出す。料金が少なければ None。"""
     days = []
     for k, v in PRH.get(str(no), {}).items():
         try: v = int(v or 0)
@@ -376,7 +376,7 @@ def price_summary(no):
     if len(days) < 10: return None
     low = min(days, key=lambda x: (x[0], x[1]))
     sat = [x for x in days if x[1].weekday() == 5]
-    wk = [x for x in days if x[1].weekday() in (6, 0, 1, 2, 3)]   # 日〜木曜泊
+    wk = [x for x in days if x[1].weekday() in (6, 0, 1, 2, 3)]   # 平日
     sat_min = min(sat, key=lambda x: (x[0], x[1])) if sat else None
     wk_min = min(wk, key=lambda x: (x[0], x[1])) if wk else None
     bym = {}
@@ -402,9 +402,9 @@ def summary_text(no, name="", unit=""):
     if s["sat"] and s["wk"]:
         sv, sd = s["sat"]; wv, wd_ = s["wk"]
         if sv - wv >= 1000:
-            out.append(f"土曜泊はいちばん安い日でも¥{sv:,}（{_md(sd)}）。日〜木曜泊のいちばん安い日なら、¥{sv - wv:,}安くなります。")
+            out.append(f"土曜はいちばん安い日でも¥{sv:,}（{_md(sd)}）。平日のいちばん安い日なら、¥{sv - wv:,}安くなります。")
         else:
-            out.append(f"土曜泊でも、いちばん安い日は¥{sv:,}（{_md(sd)}）。曜日による差が小さい宿です。")
+            out.append(f"土曜でも、いちばん安い日は¥{sv:,}（{_md(sd)}）。曜日による差が小さい宿です。")
     mm = s["mmin"]
     if len(mm) >= 3:
         lv, hv = min(mm.values()), max(mm.values())
@@ -425,10 +425,10 @@ def summary_rows(no):
     if s["sat"] and s["wk"]:
         sv, sd = s["sat"]; wv, wd_ = s["wk"]
         if sv - wv >= 1000:
-            rows.append(("土曜泊", f"いちばん安くても ¥{sv:,}（{_md(sd)}）"))
-            rows.append(("日〜木曜泊なら", f'<span class="g">土曜泊より {sv - wv:,}円安い</span>'))
+            rows.append(("土曜", f"いちばん安くても ¥{sv:,}（{_md(sd)}）"))
+            rows.append(("平日なら", f'<span class="g">土曜より {sv - wv:,}円安い</span>'))
         else:
-            rows.append(("土曜泊", f"¥{sv:,}（{_md(sd)}）。曜日の差が小さい宿"))
+            rows.append(("土曜", f"¥{sv:,}（{_md(sd)}）。曜日の差が小さい宿"))
     mm = s["mmin"]
     if len(mm) >= 3:
         lv, hv = min(mm.values()), max(mm.values())
@@ -459,7 +459,7 @@ def bk_attr(no, d, n=1):
     mv = [v for v in month_prices(no, d.year, d.month) if v]
     k = n == 1 and mv and p == min(mv)
     area = _AREA_OF.get(str(no), "")
-    # 土曜泊の平均（同じ月・年末年始を除く）。予約前シートで「土曜泊より −◯円」を出すのに使う（宿ページの satAvg と同じ考え方）
+    # 土曜の平均（同じ月・年末年始を除く）。予約前シートで「土曜より −◯円」を出すのに使う（宿ページの satAvg と同じ考え方）
     sat = ""
     if n == 1:
         sv = [v for i, v in enumerate(mv, 1) if v and _dt.date(d.year, d.month, i).weekday() == 5 and not ((d.month == 12 and i >= 29) or (d.month == 1 and i <= 3))]
@@ -510,14 +510,14 @@ def area_facts(area, nos):
     v, d, no = min(((v, d, no) for no, xs in byh.items() for v, d in xs if not nyd(d)), key=lambda x: (x[0], x[1]), default=(0, None, None))
     if v:
         f["best"] = dict(v=v, d=d, name=next((h["name"] for h in HOTELS_ALL if h["no"] == no), ""))
-    # 曜日：宿ごとの土曜泊と日〜木曜泊の中央値の差（年末年始は除く）
+    # 曜日：宿ごとの土曜と平日の中央値の差（年末年始は除く）
     sat, wk = [], []
     for xs in byh.values():
         s_ = [v for v, d in xs if d.weekday() == 5 and not nyd(d)]; w_ = [v for v, d in xs if d.weekday() in (6, 0, 1, 2, 3) and not nyd(d)]
         if len(s_) >= 3 and len(w_) >= 5: sat.append(_st.median(s_)); wk.append(_st.median(w_))
     if len(sat) >= 2:
         f["sat"] = int(round((_st.median(sat) - _st.median(wk)) / 100.0)) * 100
-    # 連休：年末年始（12/29〜1/3泊）・GW（4/29〜5/4泊）の、同じ宿の日〜木曜泊との差（空室がある宿が3軒以上のときだけ）
+    # 連休：年末年始（12/29〜1/3泊）・GW（4/29〜5/4泊）の、同じ宿の平日との差（空室がある宿が3軒以上のときだけ）
     for key, fn, lab in (("ny", nyd, "年末年始"), ("gw", gwd, "ゴールデンウィーク")):
         g, cnt = [], 0
         for xs in byh.values():
@@ -530,7 +530,7 @@ def area_facts(area, nos):
 
 def area_gap(nos):
     """日にちで変わる額（2026/11/20 戦略部屋の決定：行き先は決まっていて、日にちはまだの人に「いつがいちばん安いか」を数字で）。
-    宿ごとに「土曜の料金の真ん中の値 − その宿のいちばん安い日（神日）の料金」を出し、エリアの真ん中の値を返す。
+    宿ごとに「土曜の料金の中央値 − その宿のいちばん安い日（神日）の料金」を出し、エリアの中央値を返す。
     比べる日：この先半年。3連休の日曜（翌日が祝日）と年末年始は除く。土曜が3回以上・料金が20日以上ある宿だけ。"""
     import statistics as _st, jp_holidays as _jh
     nyd = lambda d: (d.month == 12 and d.day >= 29) or (d.month == 1 and d.day <= 3)
@@ -553,7 +553,7 @@ def area_gap(nos):
 
 def area_cheap_wd(nos):
     """安い曜日（2026/11/30 案A）：宿ごとに曜日別の料金の真ん中を、その宿の全体の真ん中でわった値の、エリアの真ん中で決める。
-    金曜も4%以上高い → 「日〜木曜泊」、土曜だけ5%以上高い → 「土曜以外」、曜日の差が小さい → None。年末年始・3連休の日曜は除く。"""
+    金曜も4%以上高い → 「平日」、土曜だけ5%以上高い → 「土曜以外」、曜日の差が小さい → None。年末年始・3連休の日曜は除く。"""
     import statistics as _st, jp_holidays as _jh
     nyd = lambda d: (d.month == 12 and d.day >= 29) or (d.month == 1 and d.day <= 3)
     rel = {i: [] for i in range(7)}
@@ -574,7 +574,7 @@ def area_cheap_wd(nos):
     r = {i: _st.median(v) for i, v in rel.items() if len(v) >= 3}
     if 4 not in r or 5 not in r: return None
     base = min(r.values())
-    if r[4] >= base * 1.04 and r[5] >= base * 1.05: return "日〜木曜泊"
+    if r[4] >= base * 1.04 and r[5] >= base * 1.05: return "平日"
     if r[5] >= base * 1.05: return "土曜以外"
     return None
 
@@ -585,7 +585,7 @@ def man(v):
 
 
 def area_summary(area, label, nos, unit=""):
-    """エリアの宿（nos）の料金から、安い月・高い月・いちばん安い宿と日・土曜泊との差を出して、2〜3文にする。"""
+    """エリアの宿（nos）の料金から、安い月・高い月・いちばん安い宿と日・土曜との差を出して、2〜3文にする。"""
     f = area_facts(area, nos)
     if not f: return []
     out = []
@@ -594,7 +594,7 @@ def area_summary(area, label, nos, unit=""):
     if f.get("best"):
         b = f["best"]; d = b["d"]
         out.append(f"いちばん安い日は、{b['name']}の{d.month}/{d.day}({WD_JA[d.weekday()]})泊・¥{b['v']:,}{'（' + unit + '）' if unit else ''}。")
-    if f.get("sat", 0) >= 1000: out.append(f"土曜泊は、日〜木曜泊より¥{f['sat']:,}ほど高めです。")
+    if f.get("sat", 0) >= 1000: out.append(f"土曜は、平日より¥{f['sat']:,}ほど高めです。")
     return out
 
 
@@ -732,7 +732,7 @@ def _long_blocks(base):
         if e0 < _dt.datetime.now(JST): continue
         ts = lambda d: int(d.timestamp() * 1000)
         out.append(f'<section class="ev" hidden data-ev-s="{ts(s0)}" data-ev-e="{ts(e0)}" data-ev-g="top" data-ev-mw="1440" data-n="2027年の{h["short"]}" data-ns="{h["short"]}" '
-                   f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿代・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
+                   f'data-s="宿・ホテル代が安い日は？" data-u="日ごとの宿泊料金・有給の足し方・毎日更新" data-lv="{h["short"]}特集" '
                    f'data-link="{base}renkyu/2027/{h["slug"]}/" data-bn="{h["slug"]}2027" data-go="{h["short"]}の特集を見る"></section>')
     return out
 
@@ -743,7 +743,7 @@ SIDE_FEAT = [   # (場所, 見出し, ひとこと, 写真, 出す期間（な�
     ("kisetsu/2027/haruyasumi/", "春休み", "3/20〜4/5、宿が安い日", "kusatsu-yubatake-night", ("2027-03-20", "2027-04-05")),
     ("features/akogare/", "ハイクラスの宿", "安くなる日（全国）", "kyoto-pagoda-night", None),
     ("features/yasui-jiki/", "国内旅行が安い時期", "121エリアの安い月", "hakodate-night", None),
-    ("features/doyou-heijitsu/", "土曜と平日", "宿代はいくら違う？", "atami-fireworks", None),
+    ("features/doyou-heijitsu/", "土曜と平日", "宿泊料金はいくら違う？", "atami-fireworks", None),
 ]
 SIDE_AREAS = ["hakone", "atami", "kyoto", "karuizawa", "kusatsu", "arima"]
 SIDE_CREDIT = {"miyako-maehama-beach": ("Junyu-K", "CC BY-SA 4.0"), "kusatsu-yubatake-night": ("Aspere", "CC0"), "kyoto-pagoda-night": ("ttshr1970", "CC BY 3.0"),

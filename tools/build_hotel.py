@@ -106,7 +106,7 @@ from common import tabbar, footer, site_header, og_meta, load_area, logo_html, C
 AREA = load_area()
 
 # ------------------------------------------------------------------ all hotels
-TIER_JA = {"mid": "2人で5万円前後", "high": "2人で10万円前後"}
+TIER_JA = {"mid": "2名で5万円前後", "high": "2名で10万円前後"}
 FEAT = {("hakone","mid"):"hakone-5man",("hakone","high"):"hakone-10man",("atami","mid"):"atami-5man",("atami","high"):"atami-10man"}
 import urllib.parse
 v1 = ver("site.css"); v2 = ver("hotel.css", "hotel.js")
@@ -257,7 +257,7 @@ for meta in AREA["hotels"]:
                 and not ((m0["m"] == 12 and i + 1 >= 29) or (m0["m"] == 1 and i + 1 <= 3))]
         _sa = round(sum(_sat) / len(_sat)) if _sat else 0
         _gap = _sa - mn0 if _sa > mn0 else 0
-        hsv0 = ('<a href="#sv-h">' + (f"土曜泊より <b>{_gap:,}円安い</b>" if _gap else "この日は神日") + "<span>／</span>"
+        hsv0 = ('<a href="#sv-h">' + (f"土曜より <b>{_gap:,}円安い</b>" if _gap else "この日は神日") + "<span>／</span>"
                 f'楽天カード入会で <b>+{CARD_BONUS:,}円分</b> <span aria-hidden="true">›</span></a>')
         _iso = f'{m0["y"]}-{m0["m"]:02d}-{_ds[0]:02d}'; _fa = H["fa"].get(_iso, "")
         svp0 = (f'{_lab0(_ds[0])}泊（神日）・2名{PS}・税込 <b>¥{mn0:,}</b>'
@@ -317,7 +317,7 @@ for meta in AREA["hotels"]:
         _gv = [x for x in _gv if x[0] and x[1] > TODAY]
         if _gv:
             _gp, _gd = min(_gv, key=lambda x: (x[0], x[1]))
-            _rows = _rows + [(f"{_gl['short']}でいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の日ごとの宿代 ›</small></a>')]
+            _rows = _rows + [(f"{_gl['short']}でいちばん安い", f'<a class="kv-gw" href="{base}{_gl["url"]}">¥{_gp:,}　{_dl(_gd)}泊<small>{esc(_gl["nm"])}の日ごとの宿泊料金 ›</small></a>')]
     _ml = ""
     for mm in months:
         fs = _fut(mm)
@@ -340,7 +340,7 @@ for meta in AREA["hotels"]:
         _ex = _mn // 100 + ((_mn * 10 // 11) // 200 if camp_ok(_d1) else 0)
         range0 = (f'<div><div class="l">神日（最安）</div><div class="v ok">¥{_mn:,}</div><div class="d">楽天カードなら +{_ex:,}円分</div></div>'
                   f'<div><div class="l">最高</div><div class="v">¥{_mx:,}</div><div class="d">神日との差 {_mx - _mn:,}円</div></div>'
-                  f'<div><div class="l">土曜泊の平均</div><div class="v{" up" if _sa > _mn else ""}">{f"¥{_sa:,}" if _sa else "—"}</div><div class="d">{f"神日より +{_sa - _mn:,}円" if _sa else ""}</div></div>'
+                  f'<div><div class="l">土曜の平均</div><div class="v{" up" if _sa > _mn else ""}">{f"¥{_sa:,}" if _sa else "—"}</div><div class="d">{f"神日より +{_sa - _mn:,}円" if _sa else ""}</div></div>'
                   f'<div><div class="l">満室・プランなし</div><div class="v">{_so}日</div><div class="d">{m0["days"]}日中</div></div>')
     else:
         range0 = f'<div><div class="l">満室・プランなし</div><div class="v">{m0["days"]}日</div><div class="d">この月は{PL}プランがありません</div></div>'
@@ -391,8 +391,8 @@ for meta in AREA["hotels"]:
         <div class="mtabs" role="tablist" aria-label="月">{''.join(f'<button type="button" role="tab" data-mi="{i}" aria-selected="{str(i==dmi).lower()}">{mm["m"]}月</button>' for i, mm in enumerate(months))}{'' if len(months) >= 5 else '<span class="soon">ほかの月は準備中</span>'}</div>
         <div class="pills" role="group" aria-label="泊まる曜日">
           <button type="button" data-wd="all" aria-pressed="true">すべて</button>
-          <button type="button" data-wd="sat" aria-pressed="false">土曜泊</button>
-          <button type="button" data-wd="wk" aria-pressed="false">日〜木曜泊</button>
+          <button type="button" data-wd="sat" aria-pressed="false">土曜</button>
+          <button type="button" data-wd="wk" aria-pressed="false">平日</button>
         </div>
         <div class="hcal" id="hcal" style="min-height:{_calh}px"></div>
         <div class="legend cal-lg"><span><i class="lg-min"></i>神日</span><span><i class="lg-t1"></i>+15%まで</span><span><i class="lg-t2"></i>+35%まで</span><span><i class="lg-t3"></i>それ以上</span><span><i class="lg-so"></i>満室</span></div>
@@ -498,10 +498,10 @@ otoku = ohead + f"""
       <span class="sn">02</span>
       <div class="sb">
         <h2>楽天カードで払う</h2>
-        <ul class="cond">{OT_RATE}<li>はじめての方：入会と利用で合計5,000ポイントの特典</li><li>ポイントは、宿代とは別に戻ってきます</li></ul>
+        <ul class="cond">{OT_RATE}<li>はじめての方：入会と利用で合計5,000ポイントの特典</li><li>ポイントは、宿泊料金とは別に戻ってきます</li></ul>
         <section class="calc2" aria-labelledby="ch">
           <div class="c-hd"><h3 id="ch">戻ってくるポイントを計算する</h3><span class="pr">PR</span></div>
-          <label class="c-in" for="cv"><span>宿代（2名分・税込）</span><span class="ci"><span aria-hidden="true">¥</span><input id="cv" inputmode="numeric" value="50,000" autocomplete="off"></span></label>
+          <label class="c-in" for="cv"><span>宿泊料金（2名分・税込）</span><span class="ci"><span aria-hidden="true">¥</span><input id="cv" inputmode="numeric" value="50,000" autocomplete="off"></span></label>
           <ol class="c-rows" id="cr" aria-live="polite"></ol>
           <div class="c-total"><span>戻ってくるポイント</span><b id="ct"></b></div>
           <ul class="c-note cond"><li>楽天カードで事前決済した場合{OT_NOTE}の目安</li><li>入会特典は、初めて楽天カードを作る方が対象</li><li>3,000ポイントは期間限定・3回以上の利用などが条件（{CARD_CAMP["checked"]}時点）</li></ul>

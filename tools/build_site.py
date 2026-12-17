@@ -27,14 +27,14 @@ ISSUE = "No.001"
 MONTH_EN = "JANUARY 2027"
 WD = "日月火水木金土"
 AREA_JA = {"hakone": "箱根", "atami": "熱海"}
-TIER_JA = {"mid": "2人で5万円前後", "high": "2人で10万円前後"}
+TIER_JA = {"mid": "2名で5万円前後", "high": "2名で10万円前後"}
 
 FEATURES = [
-    dict(slug="hakone-5man", area="hakone", tier="mid", no="01", title="箱根の神日", sub="2人で5万円前後の人気宿5軒、1月のいちばん安い日",
+    dict(slug="hakone-5man", area="hakone", tier="mid", no="01", title="箱根の神日", sub="2名で5万円前後の人気宿5軒、1月のいちばん安い日",
          img="hakone-fuji-ship.jpg", credit="Photo: Guilhem Vellut / CC BY 2.0"),
     dict(slug="hakone-10man", area="hakone", tier="high", no="02", title="箱根の10万円の宿", sub="天悠、富士屋ホテルなど5軒のいちばん安い日",
          img="hakone-torii.jpg", credit="Photo: Guilhem Vellut / CC BY 2.0"),
-    dict(slug="atami-5man", area="atami", tier="mid", no="03", title="熱海の神日", sub="2人で5万円前後の人気宿5軒、1月のいちばん安い日", img="atami-panorama.jpg", credit="Photo: Photos of Japan / CC0"),
+    dict(slug="atami-5man", area="atami", tier="mid", no="03", title="熱海の神日", sub="2名で5万円前後の人気宿5軒、1月のいちばん安い日", img="atami-panorama.jpg", credit="Photo: Photos of Japan / CC0"),
     dict(slug="atami-10man", area="atami", tier="high", no="04", title="熱海の10万円の宿", sub="迎賓館、大観荘など5軒のいちばん安い日", img="atami-fireworks.jpg", credit="Photo: Izunosuke / CC BY 3.0（明るさ・切り抜きを調整）"),
 ]
 
@@ -64,9 +64,9 @@ def findings(s):
     li = [f'<li>{lab(s["best_day"])}泊は、5軒中{s["best_cnt"]}軒がその宿のいちばん安い日</li>',
           f'<li>料金差がいちばん大きいのは{esc(gh["name"])}。{lab(hi[1])}泊 {yen(hi[0])}、{lab(lo[1])}泊 {yen(lo[0])}（{gap:,}円安い）</li>']
     if s["sat_same"]:
-        li.append(f'<li>土曜泊でもいちばん安い日と同じ料金なのは、{"・".join(esc(h["name"]) for h in s["sat_same"])}だけ</li>')
+        li.append(f'<li>土曜でもいちばん安い日と同じ料金なのは、{"・".join(esc(h["name"]) for h in s["sat_same"])}だけ</li>')
     else:
-        li.append('<li>土曜泊は、5軒ともいちばん安い日より高い</li>')
+        li.append('<li>土曜は、5軒ともいちばん安い日より高い</li>')
     return '<ul class="find">' + "".join(li) + "</ul>"
 
 import hashlib
@@ -176,8 +176,8 @@ for f in FEATURES:
   <div class="sh"><h2 id="hh">神日カレンダー</h2><span class="j">宿をタップして日付を選ぶ</span></div>
   <div class="pills" role="group" aria-label="泊まる曜日">
     <button type="button" data-wd="all" aria-pressed="true">すべての日</button>
-    <button type="button" data-wd="sat" aria-pressed="false">土曜泊だけ</button>
-    <button type="button" data-wd="wk" aria-pressed="false">日〜木曜泊だけ</button>
+    <button type="button" data-wd="sat" aria-pressed="false">土曜だけ</button>
+    <button type="button" data-wd="wk" aria-pressed="false">平日だけ</button>
   </div>
   <div class="hotels" id="hotels"></div>
   <div class="cond">※大人2名・1室・1泊2食付きの最安プラン（2名合計・税込）。{ASOF}時点の楽天トラベルの料金。予約前に最新料金をご確認ください。宿の写真：楽天トラベル</div>

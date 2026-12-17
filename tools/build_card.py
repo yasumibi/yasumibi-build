@@ -19,7 +19,7 @@ def ver(*files):
     return h.hexdigest()[:8]
 
 
-# ---- 実際の宿で試算（土曜平均 → 神日にずらす差）。ポイントは宿代から引かず「戻ってくる分」として別に出す（実質◯円とは書かない）
+# ---- 実際の宿で試算（土曜平均 → 神日にずらす差）。ポイントは宿泊料金から引かず「戻ってくる分」として別に出す（実質◯円とは書かない）
 area = load_area()
 _INFO = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "hotel_info_20261021.json")))["hotels"]
 area["hotels"] = [h for h in area["hotels"] if str(h["no"]) in _INFO]
@@ -51,7 +51,7 @@ CARD_IMG = {
 
 
 def bar(r):
-    """土曜平均を100%とした横棒：神日の宿代（黒）＋神日にずらした差（緑）"""
+    """土曜平均を100%とした横棒：神日の宿泊料金（黒）＋神日にずらした差（緑）"""
     sa = r["sa"]; seg = [("s-real", r["mn"]), ("s-day", sa - r["mn"])]
     return '<div class="sbar" aria-hidden="true">' + "".join(f'<i class="{k}" style="width:{v / sa * 100:.2f}%"></i>' for k, v in seg) + "</div>"
 
@@ -60,11 +60,11 @@ def ex_card(r):
     h = r["h"]; slug, name, _ = SLUG[h["no"]]
     return f"""<article class="exc">
   <div class="exh"><a href="../hotels/{slug}/">{esc(name)}</a><span>{esc(place_of(h))}｜{KY}年{KM}月・2名{plan_s(h['area'])}</span></div>
-  <div class="exn"><span>土曜泊の平均より</span><b>{r['save']:,}<small>円安い</small></b></div>
+  <div class="exn"><span>土曜の平均より</span><b>{r['save']:,}<small>円安い</small></b></div>
   {bar(r)}
   <ul class="lg">
     <li><i class="s-day"></i>神日（{lab(r['d'])}）に泊まると安くなる分 <b>{r['sa'] - r['mn']:,}円</b></li>
-    <li><i class="s-real"></i>神日の宿代 <b>{yen(r['mn'])}</b><span class="from">（土曜の平均 {yen(r['sa'])}）</span></li>
+    <li><i class="s-real"></i>神日の宿泊料金 <b>{yen(r['mn'])}</b><span class="from">（土曜の平均 {yen(r['sa'])}）</span></li>
     <li class="ptl">楽天カードで払うと増えるポイント <b>+{r['pts']:,}円分</b></li>
     <li class="ptl">はじめての方の入会特典 <b>+{CARD_BONUS:,}円分</b></li>
   </ul>
@@ -125,7 +125,7 @@ page = f"""<!doctype html>
   <header class="rc-hero">
     <p class="eb">神日 × 楽天カード</p>
     <h1>神日と楽天カードで、<br>旅費を安くする方法</h1>
-    <p class="sub">例：{esc(SLUG[best['h']['no']][1])}（{esc(AREA_JA.get(best['h']['area'], ''))}）<br>神日に泊まると、土曜泊の平均より<b>{best['save']:,}円安い</b><br><small>{KY}年{KM}月・2名{plan_s(best['h']['area'])}</small></p>
+    <p class="sub">例：{esc(SLUG[best['h']['no']][1])}（{esc(AREA_JA.get(best['h']['area'], ''))}）<br>神日に泊まると、土曜の平均より<b>{best['save']:,}円安い</b><br><small>{KY}年{KM}月・2名{plan_s(best['h']['area'])}</small></p>
     <ol class="steps3">
       <li><b>1</b><span>神日に<br>泊まる</span></li>
       <li><b>2</b><span>楽天カードで<br>払う</span></li>
@@ -193,7 +193,7 @@ page = f"""<!doctype html>
     <ul class="notes small">
       <li>申し込みには審査があります。事前決済はカード払いに対応したプランで使えます。</li>
       <li>ポイント倍率・特典は時期によって変わります。{CHECKED}時点で楽天カードの公式ページを確認した内容です。</li>
-      <li>試算は{ASOF}時点の楽天トラベルの料金。土曜泊の平均は年末年始を除きます</li><li>ポイントは1ポイント＝1円分で表示（宿代から引いた金額ではありません）</li>
+      <li>試算は{ASOF}時点の楽天トラベルの料金。土曜の平均は年末年始を除きます</li><li>ポイントは1ポイント＝1円分で表示（宿泊料金から引いた金額ではありません）</li>
     </ul>
   </section>
 </main>

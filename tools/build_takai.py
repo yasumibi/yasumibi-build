@@ -55,7 +55,7 @@ def table(js, a, b):
         th += f'<th scope="col" class="{wk.strip()}">{d.month}/{d.day}<small>{WD[d.weekday()]}{"・祝" if hol(d) else ""}</small></th>'
         td += f'<td class="{cls.strip()}">{v}</td>'
         d += D1
-    return (f'<div class="nt-w"><table class="nt"><caption class="sr">日ごとの宿代（ふだんの同じ曜日とくらべて）</caption>'
+    return (f'<div class="nt-w"><table class="nt"><caption class="sr">日ごとの宿泊料金（ふだんの同じ曜日とくらべて）</caption>'
             f'<thead><tr><th scope="row">泊まる日</th>{th}</tr></thead><tbody><tr><th scope="row">ふだんの同じ曜日とくらべて</th>{td}</tr></tbody></table></div>')
 
 
@@ -82,7 +82,7 @@ def build(area):
     if lo: sm += f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo)}泊</span>（この日の{esc(nm)}の宿の料金の目安 ¥{round(meds[lo][0], -2):,.0f}）</li>'
     secs = ""
     for s in st[:2]:
-        secs += (f'<section class="rsec"><h2>{rg(s)}の前後の、日ごとの宿代</h2>' + (f'<p class="rlead">{esc(event_of(area, s))}。</p>' if event_of(area, s) else "") + f'{table(js, s[0] - 3 * D1, s[-1] + 3 * D1)}'
+        secs += (f'<section class="rsec"><h2>{rg(s)}の前後の、日ごとの宿泊料金</h2>' + (f'<p class="rlead">{esc(event_of(area, s))}。</p>' if event_of(area, s) else "") + f'{table(js, s[0] - 3 * D1, s[-1] + 3 * D1)}'
                  f'<ul class="rlead ls"><li>赤＝ふだんの同じ曜日の1.35倍以上の日、うすい緑＝ふだんより安い日</li><li class="sp-only">表は横にずらすと、全部の日が見られます</li></ul></section>')
     one = [s for s in sorted(st) if len(s) < LONG]; lng = [s for s in sorted(st) if len(s) >= LONG]
     li = "".join(f'<li><span>{lab(d)}</span><b>約{js[d][0]:.1f}倍</b></li>' for s in one for d in s)
@@ -115,12 +115,12 @@ def build(area):
     if _tc: secs += f'<section class="rsec"><h2>ほかの街の、ホテルが高い日・安い日</h2>{_tc}</section>'
     plan = "1泊朝食付き" if is_b(area) else "1泊2食付き"
     srcs = sorted({u for ar, a, b, t, u in EVENTS if any(event_of(area, x) == t for x in st)})
-    fine = (f'<p class="fine">' + (f'催しの日程：' + "・".join(f'<a href="{u}" rel="noopener" target="_blank">出典{i + 1}</a>' for i, u in enumerate(srcs)) + '。' if srcs else "") + f'※高い日＝その日の{esc(nm)}の宿代（料金が出ている宿の真ん中の値）が、前後3週の同じ曜日（祝日・連休をのぞく）の1.35倍以上の日。'
+    fine = (f'<p class="fine">' + (f'催しの日程：' + "・".join(f'<a href="{u}" rel="noopener" target="_blank">出典{i + 1}</a>' for i, u in enumerate(srcs)) + '。' if srcs else "") + f'※高い日＝その日の{esc(nm)}の宿泊料金（料金が出ている宿の中央値）が、前後3週の同じ曜日（祝日・連休をのぞく）の1.35倍以上の日。'
             f'掲載している口コミ★4.3以上の宿の、2名1室・{plan}の、その日いちばん安いプラン（楽天トラベル・税込）。料金は{esc(ASOF)}時点で、毎日計算しなおしています。宿の写真：楽天トラベル</p>')
     body = f'<header class="ok-hd"><h1>{esc(nm)}のホテルが高い日・安い日 2027</h1></header><div class="rp-ans"><ul>{sm}</ul></div>{secs}{fine}'
     top = st[0]; r0 = max(js[d][0] for d in top)
     t = f"{nm}のホテルが高い日・安い日 2027｜{top[0].month}/{top[0].day}{'〜' + str(top[-1].month) + '/' + str(top[-1].day) if top[-1] != top[0] else ''}は約{r0:.1f}倍｜YASUMIBI"
-    d_ = f"{nm}のホテルの宿代が、ふだんの同じ曜日より高くなる日と、安い日。口コミ★4.3以上の宿の楽天トラベルの料金から、毎日計算しています。"
+    d_ = f"{nm}のホテルの宿泊料金が、ふだんの同じ曜日より高くなる日と、安い日。口コミ★4.3以上の宿の楽天トラベルの料金から、毎日計算しています。"
     path = f"takai-hi/{area}/"
     s = page(path, t, d_, "高い日・安い日", body, "../../")
     s = s.replace('<span aria-hidden="true">›</span><span>高い日・安い日</span>', f'<span aria-hidden="true">›</span><a href="../../areas/{area}/">{esc(nm)}</a><span aria-hidden="true">›</span><span>高い日・安い日</span>', 1)

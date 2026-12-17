@@ -66,7 +66,7 @@ def _example():
     <p class="cx-w"><a href="{base}hotels/{slug}/">{esc(name)}</a>（{esc(place_of(h))}）<br>{d.month}/{d.day}({WD_JA[d.weekday()]})泊・2名{plan_s(h['area'])} <b>¥{v:,}</b>{f'<small class="fa">{fa_label(FETCHED.get(h["area"], {}).get(d.isoformat(), ""))}取得（楽天トラベル）<a href="{base}{PRICE_NOTE}">料金について</a></small>' if FETCHED.get(h["area"], {}).get(d.isoformat()) else ''}</p>
     <ul class="cx-r"><li><span>楽天カードで払うと増えるポイント<small>{'事前決済・エントリーで合計2.5倍' if camp_ok(d) else 'カードの通常分'}</small></span><b>+{x:,}円分</b></li>
       <li><span>はじめての方は入会特典<small>2,000円分＋条件達成で3,000円分</small></span><b>+{CARD_BONUS:,}円分</b></li></ul>
-    <p class="cx-t"><span>宿代とは別に戻ってくるポイント</span><b>最大{x + CARD_BONUS:,}円分</b></p>
+    <p class="cx-t"><span>宿泊料金とは別に戻ってくるポイント</span><b>最大{x + CARD_BONUS:,}円分</b></p>
   </div>"""
 EXAMPLE = _example()
 

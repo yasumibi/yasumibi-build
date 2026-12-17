@@ -11,8 +11,8 @@ from common import OUT, DATA, PRICE_DIR
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PDIR = os.environ.get("YB_PEOPLE_DIR") or f"{DATA}/people"
-CK = {"one": ("hitori", "1名", "1-0"), "f1": ("kazoku3", "家族（大人2＋子ども1）", "2-1"), "f2": ("kazoku4", "家族（大人2＋子ども2）", "2-2")}
-SHORT = {"one": "1名", "f1": "大人2＋子ども1", "f2": "大人2＋子ども2"}
+CK = {"one": ("hitori", "1名", "1-0"), "f1": ("kazoku3", "3人家族", "2-1"), "f2": ("kazoku4", "4人家族", "2-2")}
+SHORT = {"one": "1名", "f1": "大人2＋小学生1", "f2": "大人2＋小学生2"}
 LONG = {"one": "大人1名", "f1": "大人2名＋小学生1名", "f2": "大人2名＋小学生2名"}
 JST = datetime.timezone(datetime.timedelta(hours=9))
 TODAY = datetime.datetime.now(JST).date()
@@ -78,7 +78,7 @@ def fix_text(html, ck):
     fam = ck != "one"
     rep = [("大人2名・1室", f"{l}・1室"), ("2名1室", f"{s}・1室"), ("2名合計", "1名" if not fam else "家族の合計"),
            ("2名1泊2食", f"{s}・1泊2食"), ("2名1泊朝食", f"{s}・1泊朝食"), ("2人1万円以上", "1人で1万円以上" if not fam else "家族で1万円以上"),
-           ("（2人）", "（1人）" if not fam else "（家族）"), ("2人で約", "1人で約" if not fam else "家族で約"), ("2名で", f"{s}で")]
+           ("（2名）", "（1名）" if not fam else "（家族）"), ("2名で約", "1名で約" if not fam else "家族で約"), ("2名で", f"{s}で")]
     for a, b in rep: html = html.replace(a, b)
     return html
 
@@ -108,7 +108,7 @@ def area_pages(ck, a, o, end):
     h = h.replace("<head>", '<head><meta name="robots" content="noindex,follow">', 1)
     h = re.sub(r"｜YASUMIBI</title>", f"｜{lab}で泊まる｜YASUMIBI</title>", h, count=1)
     h = h.replace('<script src="../../../assets/ppl.js', f'<script>try{{localStorage.setItem("yb_ppl","{pp}")}}catch(e){{}}</script><script src="../../../assets/ppl.js', 1)
-    note = f"{lab}の料金は、この先60日（{md(end)}泊まで）の分です。{lab}のプランがある宿だけ出しています。" if end else ""
+    note = ("" if ck == "one" else SHORT[ck] + "・") + f"この先60日（{md(end)}泊まで）の料金" if end else ""
     h = put_bar(h, bar(bar_links(a, ck, "../"), note))
     d = f"{OUT}/areas/{a}/{slug}/index.html"; os.makedirs(os.path.dirname(d), exist_ok=True)
     open(d, "w", encoding="utf-8").write(h)

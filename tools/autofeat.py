@@ -22,7 +22,7 @@ IMG = {"shimoda": "shimoda-shirahama-beach.jpg", "kinosaki": "kinosaki-willow-da
        "karuizawa": "karuizawa-forest.jpg", "miyazaki": "miyazaki-aoshima.jpg", "kanazawa": "kanazawa-kenrokuen.jpg",
        "hiroshima": "hiroshima-castle-gate.jpg", "izukogen": "izukogen-jogasaki.jpg", "tokyo": "tokyo-skytree.jpg",
        "nagoya": "nagoya-castle.jpg"}
-TYPE_LABEL = {"youbi": "曜日", "5man": "2人で5万円", "2haku": "連泊", "doyou": "土曜泊"}
+TYPE_LABEL = {"youbi": "曜日", "5man": "2名で5万円", "2haku": "連泊", "doyou": "土曜"}
 MIN_HOTELS = 8
 WD = "月火水木金土日"
 
@@ -111,8 +111,8 @@ def evaluate(area, t):
 
 def heading(area, t):
     a = AREA_JA[area]
-    return {"youbi": f"{a}の宿の曜日ごとの料金", "5man": f"2人で5万円前後の{a}の宿（★の高い順）",
-            "2haku": f"{a}で2泊の合計が安い日", "doyou": f"土曜泊でも料金が上がりにくい{a}の宿"}[t]
+    return {"youbi": f"{a}の宿の曜日ごとの料金", "5man": f"2名で5万円前後の{a}の宿（★の高い順）",
+            "2haku": f"{a}で2泊の合計が安い日", "doyou": f"土曜でも料金が上がりにくい{a}の宿"}[t]
 
 
 def live():
@@ -123,7 +123,7 @@ def live():
 def card_sub(area, t):
     """特集一覧のカードの小さい文字。"""
     a = AREA_JA[area]; r = evaluate(area, t)
-    if t == "youbi": return f"{a}・{WD[r['lo']]}曜泊が土曜より{r['gap'] * 100:.0f}%安い"
+    if t == "youbi": return f"{a}・{WD[r['lo']]}曜が土曜より{r['gap'] * 100:.0f}%安い"
     if t == "5man": return f"{a}・2人4〜5.5万円の{len(r['rows'])}軒を★順に"
     if t == "2haku": return f"{a}・金土の2泊より{r['med'] * 100:.0f}%安い2日"
     if t == "doyou": return f"{a}・土曜の値上がり10%以内の{len(r['rows'])}軒"
@@ -141,14 +141,14 @@ MANUAL = {"hakone": ["hakone-5man", "hakone-10man", "hakone-rotenburo", "hc-hako
 
 # 手で作った特集（一覧のカード）：(href, 見出し, 小さい文字, 写真)
 FEATURE_CARDS = [
-    ("features/hakone-5man/", "2人で5万円前後の箱根の宿（★の高い順）", "箱根・予算を固定して★の高い順", "hakone-fuji-ship.jpg"),
+    ("features/hakone-5man/", "2名で5万円前後の箱根の宿（★の高い順）", "箱根・予算を固定して★の高い順", "hakone-fuji-ship.jpg"),
     ("features/hakone-10man/", "箱根の10万円の宿が安くなる日", "箱根・高級宿の値下がり幅", "hakone-torii.jpg"),
-    ("features/atami-5man/", "熱海の宿、金曜泊がいちばん安い日", "熱海・金曜泊がいちばん安い日", "atami-panorama.jpg"),
+    ("features/atami-5man/", "熱海の宿、金曜がいちばん安い日", "熱海・金曜がいちばん安い日", "atami-panorama.jpg"),
     ("features/atami-10man/", "熱海の海が見える宿の神日", "熱海・海が見える宿", "atami-panorama.jpg"),
     ("features/kusatsu-winter/", "冬の草津の宿がいちばん安い週", "草津・12〜3月を週ごとに", "kusatsu-yubatake.jpg"),
     ("features/yufuin-2haku/", "由布院で2泊の合計が安い日", "由布院・連泊の合計が安い2日", "yufuin-kinrinko-sunny.jpg"),
     ("features/beppu-1man/", "1人1万円台で泊まれる別府の宿", "別府・1人2万円未満の日がある宿", "beppu-chinoike.jpg"),
-    ("features/kinugawa-heijitsu/", "鬼怒川の宿、平日でいちばん安い日", "鬼怒川・日〜木曜泊だけで", "kinugawa-cover.jpg"),
+    ("features/kinugawa-heijitsu/", "鬼怒川の宿、平日でいちばん安い日", "鬼怒川・平日だけで", "kinugawa-cover.jpg"),
     ("features/gero-gohan/", "下呂の食事の評価が高い宿の神日", "下呂・食事の評価が高い順", "gero-cover.jpg"),
     ("features/noboribetsu-size/", "登別の宿の客室数と神日の料金", "登別・宿の大きさと料金", "noboribetsu-jigokudani-day.jpg"),
     ("features/arima-renkyu/", "有馬の宿、連休中でも安い日", "有馬・3連休以上の日だけで", "arima-view.jpg"),
@@ -159,11 +159,11 @@ FEATURE_CARDS = [
     ("features/okinawa-ritou/", "沖縄の離島と本島の神日の比較", "沖縄・宮古島・石垣と本島", "ishigaki-kabira.jpg"),
     ("features/sapporo-yukimatsuri/", "さっぽろ雪まつりの週と前後の週の料金", "札幌・2027年2月4日〜11日", "sapporo-snow.jpg"),
     ("features/sapporo-1man/", "1人7千円以下で泊まれる札幌の宿", "札幌・★4.3以上・朝食付き", "sapporo-odori-blue.jpg"),
-    ("features/machi-onsen-2man/", "2人で2万円未満、温泉に入れる街なかのホテル", "東京・大阪・京都・札幌など・天然温泉", "tokyo-skytree.jpg"),
+    ("features/machi-onsen-2man/", "2名で2万円未満、温泉に入れる街なかのホテル", "東京・大阪・京都・札幌など・天然温泉", "tokyo-skytree.jpg"),
     ("features/hakone-rotenburo/", "箱根の露天風呂付き客室、土曜と平日の料金差", "箱根・露天風呂付き客室", "hakone-torii.jpg"),
     ("features/atami-youbi/", "熱海の宿の曜日ごとの料金", "熱海・曜日ごとの料金", "atami-panorama.jpg"),
     ("features/yufuin-month/", "由布院の宿がいちばん安い月", "由布院・月ごとの神日", "yufuin-kinrinko.jpg"),
-    ("features/beppu-doyou/", "土曜泊でも料金が上がりにくい別府の宿", "別府・土曜泊", "beppu-chinoike.jpg"),
+    ("features/beppu-doyou/", "土曜でも料金が上がりにくい別府の宿", "別府・土曜", "beppu-chinoike.jpg"),
     ("features/izukogen-pet/", "ペットと泊まれる伊豆高原の宿の神日", "伊豆高原・ペット同宿可", "izukogen-jogasaki.jpg"),
     ("features/karuizawa-luxury/", "軽井沢の高級ホテルが安くなる日", "軽井沢・ふだんより安くなる順", "karuizawa-kumoba-pond.jpg"),
     ("features/kinosaki-kani/", "かにの季節（11〜3月）に城崎の宿が安い日", "城崎・11〜3月", "kinosaki-willow-day.jpg"),

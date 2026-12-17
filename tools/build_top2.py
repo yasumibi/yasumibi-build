@@ -116,24 +116,24 @@ tag_html = ('<nav class="tgc tgc-top" aria-label="こだわりで探す"><span c
 TOP_N = 8   # トップの下に出す特集の数（残りは /features/ へ）
 _tx = [f for f in FEATURES if f[3] is None]; _ph = [f for f in FEATURES if f[3]]
 FEATURES = [x for pair in zip(_tx, _ph) for x in pair] + _tx[len(_ph):] + _ph[len(_tx):]   # 文字と写真を交互に
-# データ特集「土曜と平日で、宿代はいくら違う？」を2枚目に固定（2026/12/15）
-_dy = ("features/doyou-heijitsu/", "土曜と平日で、宿代はいくら違う？", "全国の宿のデータ・毎日更新", None)
+# データ特集「土曜と平日で、宿泊料金はいくら違う？」を2枚目に固定（2026/12/15）
+_dy = ("features/doyou-heijitsu/", "土曜と平日で、宿泊料金はいくら違う？", "全国の宿のデータ・毎日更新", None)
 if os.path.isfile(f"{OUT}/{_dy[0]}index.html"):
     FEATURES = [_dy] + FEATURES
     TILE[_dy[0]] = '<span class="tile">土曜と平日の<b>差</b></span>'
     strip_html = fcard(*_dy).replace("<li>", "<li data-pin>", 1) + strip_html
 # 季節の旅行のページを3枚目に固定（2026/12/15）：3/19までは卒業旅行、そのあと4/5までは春休み
-_ks = (("kisetsu/2027/sotsugyo/", "卒業旅行、宿がいちばん安い日は？", "2027年2〜3月の日ごとの宿代", None, "卒業旅行の") if TODAY <= datetime.date(2027, 3, 19)
-       else ("kisetsu/2027/haruyasumi/", "春休み、宿がいちばん安い日は？", "3/20〜4/5の日ごとの宿代", None, "春休みの") if TODAY <= datetime.date(2027, 4, 5) else None)
+_ks = (("kisetsu/2027/sotsugyo/", "卒業旅行、宿がいちばん安い日は？", "2027年2〜3月の日ごとの宿泊料金", None, "卒業旅行の") if TODAY <= datetime.date(2027, 3, 19)
+       else ("kisetsu/2027/haruyasumi/", "春休み、宿がいちばん安い日は？", "3/20〜4/5の日ごとの宿泊料金", None, "春休みの") if TODAY <= datetime.date(2027, 4, 5) else None)
 if _ks and os.path.isfile(f"{OUT}/{_ks[0]}index.html"):
     FEATURES = [_ks[:4]] + FEATURES
-    TILE[_ks[0]] = f'<span class="tile t-ren">{_ks[4]}<b>宿代</b></span>'
+    TILE[_ks[0]] = f'<span class="tile t-ren">{_ks[4]}<b>宿泊料金</b></span>'
     strip_html = fcard(*_ks[:4]).replace("<li>", "<li data-pin>", 1) + strip_html
 # いちばん近い連休のページを、いつも先頭に（2026/12/15。連休が終わると次の連休に切りかわる）
 _rn = renkyu_near(OUT)
 if _rn:
-    FEATURES = [(_rn["url"], f'{_rn["nm"]}、宿がいちばん安い日は？', "日ごとの宿代を、ふだんの土曜とくらべて", None)] + FEATURES
-    TILE[_rn["url"]] = f'<span class="tile t-ren">{esc(_rn["nm"])}の<b>宿代</b></span>'
+    FEATURES = [(_rn["url"], f'{_rn["nm"]}、宿がいちばん安い日は？', "日ごとの宿泊料金を、ふだんの土曜とくらべて", None)] + FEATURES
+    TILE[_rn["url"]] = f'<span class="tile t-ren">{esc(_rn["nm"])}の<b>宿泊料金</b></span>'
     strip_html = fcard(*FEATURES[0]).replace("<li>", "<li data-pin>", 1) + strip_html   # トップの「テーマから探す」も、先頭に
 feat_html = "".join(fcard(*f) for f in FEATURES[:TOP_N])
 v1 = ver("site.css"); v2 = ver("hotel.css", "hotel.js"); v3 = ver("top.css", "top.js")
@@ -151,7 +151,7 @@ def _plink(no, m, d):
 def _pcard(h, i, m, v, days, gap):
     dl = "・".join(_lab(m, d) for d in days[:3]) + (f"など{len(days)}日" if len(days) > 3 else "")
     body = (f'<div class="pr"><span class="tg">神日</span><span class="d">{dl}</span><span class="v">¥{v:,}</span></div>'
-            + (f'<div class="gap">土曜泊の平均より <b>{gap:,}円安い</b></div>' if gap
+            + (f'<div class="gap">土曜の平均より <b>{gap:,}円安い</b></div>' if gap
                else f'<div class="pt cpt">楽天カードなら +{card_extra(v, datetime.date(m["y"], m["m"], days[0])):,}円分</div>'))
     return (f'<li class="rc"><a class="ph" href="../hotels/{h["slug"]}/" tabindex="-1" aria-hidden="true"><img src="{h["thumb"]}" alt="" loading="lazy" width="300" height="200"></a>'
             f'<div class="inf"><span class="rk">{i + 1}</span><a class="nm" href="../hotels/{h["slug"]}/">{h["name"]}</a>'
@@ -234,7 +234,7 @@ def _kami(lane):
 _km = months[DEF_MI]
 kami_html = (f'<section class="kmc" aria-labelledby="kmh"><h2 id="kmh"><small class="keb">★4.6以上の高級宿・旅館</small>ハイクラスの宿が、<span class="kw">安く泊まれる日</span></h2>'
              f'<p class="sub">{_km["m"]}月の神日なら、憧れの宿もこれだけ安い（2名1泊・税込）</p>'
-             + _kami("2") + _kami("b") + '<p class="kmnote">「ふだん」＝その宿の、この先半年の料金（2名1泊）の真ん中の値。それと比べた神日の料金の割合です。</p>'
+             + _kami("2") + _kami("b") + '<p class="kmnote">「ふだん」＝その宿の、この先半年の料金（2名1泊）の中央値。それと比べた神日の料金の割合です。</p>'
              + f'<a class="kmore" href="{base}tags/hc/">ハイクラスの宿をもっと見る ›</a></section>')
 TOP_JS = json.dumps(dict(months=months, areas=DATA["areas"], picks=_top_picks, preg=(["all"] + REGIONS).index(DEF_REG), regs=["全国"] + REGIONS), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 if os.path.exists(f"{OUT}/top-data.json"): os.remove(f"{OUT}/top-data.json")   # 前の大きいファイルは消す
@@ -331,8 +331,8 @@ page = f"""<!doctype html>
   </section>
 
   <section class="pick" aria-labelledby="pk2">
-    <div class="rhd"><h2 id="pk2">ずらすと、超お得に泊まれる宿</h2><span class="pkr"><span class="prt">PR</span><b class="top5">TOP5</b></span></div>
-    <p class="rnote">土曜泊の平均と、その月の神日の差（<span id="pk-reg2">{esc(DEF_REG)}</span>）。</p>
+    <div class="rhd"><h2 id="pk2">日をずらすと安くなる宿</h2><span class="pkr"><span class="prt">PR</span><b class="top5">TOP5</b></span></div>
+    <p class="rnote">土曜の平均と、その月の神日の差（<span id="pk-reg2">{esc(DEF_REG)}</span>）。</p>
     <ol class="rlist" id="p-gap">{pk_gap}</ol>
     <a class="pmore" id="pk-rank" href="{base}ranking/">ランキングをもっと見る ›</a>
   </section>
