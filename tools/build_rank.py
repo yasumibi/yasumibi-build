@@ -255,8 +255,8 @@ for a in AREAS:
         _tr = f'{_tk["a"].month}/{_tk["a"].day}({WD_JA[_tk["a"].weekday()]})' + (f'〜{_tk["b"].month}/{_tk["b"].day}({WD_JA[_tk["b"].weekday()]})' if _tk["b"] != _tk["a"] else "")
         if TAKAI_STYLE == "B" and _tbl.startswith('<dl class="asum">'):
             _tbl = _tbl[:-len("</dl>")] + f'<dt>{_tk["kind"]}</dt><dd><a class="tk-l" href="{base}takai-hi/{a["key"]}/">{_tr}（ふだんの約{_tk["r"]:.1f}倍）›</a></dd></dl>'
-    _sum = (f'<section class="hsum" aria-labelledby="asum-h"><h2 id="asum-h">{esc(alab)}の安い時期のまとめ</h2>{_tbl}'
-            f'<small>{TODAY.month}/{TODAY.day}時点の楽天トラベルの料金（★4.3以上の{len(nos)}軒・2名{plan_s(a['key'])}・税込）から。差は宿ごとの料金の中央値です。「土曜より安い日」は、宿ごとの土曜の料金と、その宿のいちばん安い日との差（3連休の日曜・年末年始は除く）。毎日更新します。</small></section>') if _as else ""
+    _sum = (f'<section class="hsum" aria-labelledby="asum-h"><details class="hsum-d"><summary><h2 id="asum-h">{esc(alab)}の安い時期のまとめ</h2></summary>{_tbl}'
+            f'<small>{TODAY.month}/{TODAY.day}時点の楽天トラベルの料金（★4.3以上の{len(nos)}軒・2名{plan_s(a['key'])}・税込）から。差は宿ごとの料金の中央値です。「土曜より安い日」は、宿ごとの土曜の料金と、その宿のいちばん安い日との差（3連休の日曜・年末年始は除く）。毎日更新します。</small></details></section>') if _as else ""
     # 最初の1画面：日にちで変わる額と、比べている条件（2026/11/20 案3）。差が1万円未満のエリアは「変わりにくい」文面に
     _g = area_gap(nos); _ag = ""
     if _g:
