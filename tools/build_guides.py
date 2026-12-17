@@ -683,14 +683,19 @@ def gw_rank_html(base, h=None):
     href = lambda a: (f"{a}/" if a in AREAS_GW and os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html") else f"{base}areas/{a}/?ym={h['ym']}")
     cs = f"{h['core'][0].month}/{h['core'][0].day}〜{h['core'][-1].month}/{h['core'][-1].day}"
     def li(xs, f): return "".join(f'<li><a href="{href(x["area"])}"><span class="gr-n">{esc(AREA_JA.get(x["area"], x["area"]))}</span><span class="gr-v">{f(x)}</span></a></li>' for x in xs)
-    v_lo = lambda x: f"{lab(x['lo'])}泊 <b>約{-round(x['r'] * 100)}%安い</b>"
+    v_lo = lambda x: f"{lab(x['lo'])}泊 <b class=\"dn\">約{-round(x['r'] * 100)}%安い</b>"
     def v_co(x):
         c = round(x["core"] * 100)
-        return "<b>ふだんの土曜と同じくらい</b>" if abs(c) < 3 else (f"ふだんの土曜より<b>約{c}%高い</b>" if c > 0 else f"ふだんの土曜より<b>約{-c}%安い</b>")
+        return "<b>ふだんの土曜と同じくらい</b>" if abs(c) < 3 else (f"ふだんの土曜より<b class=\"up\">約{c}%高い</b>" if c > 0 else f"ふだんの土曜より<b class=\"dn\">約{-c}%安い</b>")
     lo8 = sorted(on, key=lambda x: (x["r"], x["area"]))[:8]
     co8 = sorted(on, key=lambda x: (x["core"], x["area"]))[:8]
     ct5 = sorted(ct, key=lambda x: (x["core"], x["area"]))[:5]
-    pg = "".join(f'<li><a href="{a}/">{esc(AREA_JA.get(a, a))}<span>{h["short"]}の日ごとの宿泊料金</span></a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
+    bya = {x["area"]: x for x in rk}
+    def _pv(a):   # エリアごとのページのカード：いちばん安い日と、ふだんの土曜とくらべた割合（2026/12/17）
+        x = bya.get(a)
+        if x and x.get("lo") and x["r"] <= -0.03: return f'<span class="ap-d">いちばん安い {lab(x["lo"])}泊</span><b class="dn">約{-round(x["r"] * 100)}%安い</b>'
+        return f'<span class="ap-d">{h["short"]}の日ごとの宿泊料金</span>'
+    pg = "".join(f'<li><a href="{a}/"><span class="ap-n">{esc(AREA_JA.get(a, a))}</span>{_pv(a)}</a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
     return (f'<section class="rsec"><h2>{h["short"]}で安く泊まれるエリア</h2>'
             f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜とくらべました。</p>'
             f'<h3 class="gr-h">温泉地・観光地：安い日を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'
@@ -699,7 +704,7 @@ def gw_rank_html(base, h=None):
             + (f'<p class="rlead gr-tk">GW以外で、街のホテルが高い日・安い日：' + "・".join(f'<a href="{base}takai-hi/{x["area"]}/">{esc(x["nm"])}</a>' for x in _tk) + '</p>' if (_tk := takai_list()) else "")
             + f'<ul class="rlead ls"><li>割合は、エリアの宿ごとに、その日の料金とふだんの土曜の料金をくらべた中央値です</li>'
             f'<li>温泉地・観光地は1泊2食付き、街のホテルは1泊朝食付きの料金でくらべています</li></ul></section>'
-            + (f'<section class="rsec"><h2>エリアごとの{h["short"]}のページ</h2><ul class="rp-ar">{pg}</ul></section>' if pg else ""))
+            + (f'<section class="rsec"><h2>エリアごとの{h["short"]}のページ</h2><ul class="rp-ar ap">{pg}</ul></section>' if pg else ""))
 
 
 def rp_page(cfg, prev, nxt):
