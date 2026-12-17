@@ -68,7 +68,7 @@ DEF_MI = next((i for i, mm in enumerate(months) if (mm["y"], mm["m"]) == DEFAULT
 REGIONS = []
 for a in LIVE:
     if a["region"] not in REGIONS: REGIONS.append(a["region"])
-area_opts = '<option value="all">すべて</option>' + "".join(
+area_opts = '<option value="all">エリアを選ぶ</option>' + "".join(
     f'<optgroup label="{esc(r)}">' + "".join(f'<option value="{a["key"]}"{' data-b="1"' if is_b(a["key"]) else ''}>{esc(a["name"])}</option>' for a in LIVE if a["region"] == r) + "</optgroup>" for r in REGIONS)
 N2 = sum(CNT[a["key"]] for a in LIVE if not is_b(a["key"])); NB = sum(CNT[a["key"]] for a in LIVE if is_b(a["key"]))
 lane_html = (f'<div class="ln" role="tablist" aria-label="比べる宿">'
@@ -287,6 +287,7 @@ page = f"""<!doctype html>
         <p class="ppl-note" hidden></p>
         <div class="cands" id="w-cands" hidden><span class="cl">ほかに休めそうな日</span><div class="cl2" id="f-cands"></div><button type="button" class="cadd" id="f-add">＋日付を追加</button></div>
       </form>
+      <dialog class="need" id="need-area" aria-labelledby="need-h"><p class="need-h" id="need-h">エリアを選んでください</p><p class="need-t">行き先のエリアを選ぶと、そのエリアの宿の神日（いちばん安い日）をくらべられます。</p><button type="button" class="need-b" id="need-ok">エリアを選ぶ</button></dialog>
       </search></div>
       <form class="kw" id="kw" role="search" data-base="{base}" autocomplete="off">
         <label class="kw-f"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
