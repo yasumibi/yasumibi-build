@@ -47,6 +47,7 @@ def hotels_by_area():
 
 SQUEEZE = {"on": os.environ.get("YB_SQUEEZE", "1") == "1"}   # 朝食・夕食ありで絞って、返ってくるプランを減らす
 MEAL_NOW = {"v": 2}   # いま取っているエリアの食事の条件：2＝1泊2食付き、1＝1泊朝食付き（夕食なし）
+PPL = {"v": dict(adultNum=2)}   # 泊まる人数の条件（ふだんは大人2名。fetch_people.py が1名・家族に切りかえる。2026/12/17）
 
 
 def call(params, tries=4):
@@ -101,7 +102,7 @@ def _query(grp, d, pattern):
     best = {}; seen = set(); page = 1
     while True:
         resp = call(dict(hotelNo=",".join(map(str, grp)), checkinDate=d.isoformat(), checkoutDate=nd.isoformat(),
-                         adultNum=2, roomNum=1, searchPattern=pattern, hits=30, page=page, sort="+roomCharge"))
+                         **PPL["v"], roomNum=1, searchPattern=pattern, hits=30, page=page, sort="+roomCharge"))
         if resp is None: return None, None
         for h in resp.get("hotels", []):
             for part in (h if isinstance(h, list) else [h]):

@@ -1,0 +1,65 @@
+# 人数別（1名・家族）の料金を取る（手で動かすとき用。2026/12/17）。毎日の分は daily.yml の中で動く。
+# 料金は非公開の yasumibi-data/people/ にだけ保存し、ログには集計だけを出す
+name: 人数別の料金更新
+on:
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: "取得するエリア（空欄＝全部）"
+        default: ""
+      publish:
+        description: "終わったらサイトを公開する（yes / no）"
+        default: "yes"
+permissions:
+  contents: read
+concurrency:
+  group: rakuten-api          # 楽天APIを同時に2つ使わない（1秒1回）
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - id: p
+        run: |
+          if [ -n "${{ github.event.inputs.areas }}" ]; then echo 'shards=["${{ github.event.inputs.areas }}"]' >> "$GITHUB_OUTPUT"; else python3 tools/plan_shards.py; fi
+  people:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        areas: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: 人数別の料金を取得
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          YB_REFERER: https://yasumibi.com/
+          YB_AREAS: ${{ matrix.areas }}
+          YB_BUDGET_MIN: "320"
+        run: python3 tools/fetch_people.py
+      - name: 保存（非公開のデータ置き場）
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"
+          git add people
+          git diff --cached --quiet || git commit -m "人数別の料金 ${{ matrix.areas }} $(TZ=Asia/Tokyo date +%F)"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+  publish:
+    needs: people
+    if: ${{ always() && github.event.inputs.publish != 'no' }}
+    uses: ./.github/workflows/publish.yml
+    secrets: inherit

@@ -100,3 +100,43 @@ jobs:
     if: ${{ always() && needs.plan.outputs.skip != 'true' && github.event.inputs.publish != 'no' }}
     uses: ./.github/workflows/publish.yml
     secrets: inherit
+
+  # 人数別（1名・家族）の料金（2026/12/17）。2名の料金を公開したあとで取り、取れたら もう一度公開する
+  people:
+    needs: [plan, fetch, publish]
+    if: ${{ always() && needs.plan.outputs.skip != 'true' && github.event.inputs.publish != 'no' && github.event.inputs.areas == '' && github.event.inputs.days != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        areas: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: 人数別の料金を取得
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          YB_REFERER: https://yasumibi.com/
+          YB_AREAS: ${{ matrix.areas }}
+          YB_BUDGET_MIN: "320"
+        run: python3 tools/fetch_people.py
+      - name: 保存（非公開のデータ置き場）
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"
+          git add people
+          git diff --cached --quiet || git commit -m "人数別の料金 ${{ matrix.areas }} $(TZ=Asia/Tokyo date +%F)"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+
+  publish_people:
+    needs: [plan, people]
+    if: ${{ always() && needs.people.result != 'skipped' }}
+    uses: ./.github/workflows/publish.yml
+    secrets: inherit
