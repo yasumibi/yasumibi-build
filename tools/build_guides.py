@@ -695,7 +695,21 @@ def gw_rank_html(base, h=None):
         x = bya.get(a)
         if x and x.get("lo") and x["r"] <= -0.03: return f'<span class="ap-d">いちばん安い {lab(x["lo"])}泊</span><b class="dn">土曜より約{-round(x["r"] * 100)}%安い</b>'
         return f'<span class="ap-d">{h["short"]}の日ごとの宿泊料金</span>'
-    pg = "".join(f'<li><a href="{a}/"><span class="ap-n">{esc(AREA_JA.get(a, a))}</span>{_pv(a)}</a></li>' for a in AREAS_GW if os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html"))
+    from common import GW_GROUPS, GW_GROUP_OF
+    _has = lambda a: os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{a}/index.html")
+    _lst = []
+    for a in AREAS_GW:   # まとめのページ（沖縄など）があれば、中のエリアのかわりに1枚で出す（2026/12/17）
+        g = GW_GROUP_OF.get(a)
+        x = g if g and _has(g) else a
+        if x not in _lst and _has(x): _lst.append(x)
+    if "okinawa" in GW_GROUPS and _has("okinawa") and "okinawa" in _lst: _lst.remove("okinawa"); _lst.insert(min(4, len(_lst)), "okinawa")   # 需要が大きいので前の方に
+    def _pv2(a):
+        if a not in GW_GROUPS: return _pv(a)
+        rows, _ = area_gw_rows([x["no"] for x in HOTELS if x["area"] in GW_GROUPS[a][1]], h["n0"], h["n1"]); ok = [r for r in rows if r["r"] is not None]
+        if not ok: return f'<span class="ap-d">{h["short"]}の日ごとの宿泊料金</span>'
+        lo = min(ok, key=lambda r: (r["r"], r["d"]))
+        return (f'<span class="ap-d">いちばん安い {lab(lo["d"])}泊</span><b class="dn">土曜より約{-round(lo["r"] * 100)}%安い</b>' if round(lo["r"] * 100) <= -3 else f'<span class="ap-d">{h["short"]}の日ごとの宿泊料金</span>')
+    pg = "".join(f'<li><a href="{a}/"><span class="ap-n">{esc(GW_GROUPS[a][0] if a in GW_GROUPS else AREA_JA.get(a, a))}</span>{_pv2(a)}</a></li>' for a in _lst)
     return (f'<section class="rsec"><h2>{h["short"]}で安く泊まれるエリア</h2>'
             f'<p class="rlead">宿が8軒以上あるエリアを、ふだんの土曜（{h["short"]}の前後の、祝日や連休にかからない土曜）の料金とくらべました。</p>'
             f'<h3 class="gr-h">温泉地・観光地：安い日を選べば、とくに安いエリア</h3><ol class="gr-l">{li(lo8, v_lo)}</ol>'

@@ -887,6 +887,10 @@ RENKYU_NEAR = [("nenmatsu-2026", "年末年始", _dt.date(2026, 12, 26), _dt.dat
 # frm〜to の間は、トップの1枚目・エリアページの入口・宿ページのまとめの行が、この連休になる（宿は3か月以上前から選ぶ。年末年始の宿探しはもう終わっている。本人）
 AREAS_GW = ["hakone", "atami", "ito", "kusatsu", "karuizawa", "kyoto", "osaka", "kobe", "tokyo", "arima",
             "kinosaki", "shirahama", "iseshima", "gero", "takayama", "kanazawa", "yufuin", "beppu", "sapporo", "onna"]
+# いくつかのエリアをまとめた連休のページ（2026/12/17 本人「GWの沖縄を計画している人は多い」）。/renkyu/2027/<slug>/<キー>/
+# 入っているエリアは、自分のページが無ければ、このまとめのページへ案内する
+GW_GROUPS = {"okinawa": ("沖縄", ["onna", "naha", "chatan", "miyako", "ishigaki", "nanbu"])}
+GW_GROUP_OF = {a: k for k, (_, xs) in GW_GROUPS.items() for a in xs}
 LONG_HOLI = [
     dict(slug="gw", nm="ゴールデンウィーク", short="GW", frm=_dt.date(2026, 12, 15), to=_dt.date(2027, 5, 9),
          n0=_dt.date(2027, 4, 29), n1=_dt.date(2027, 5, 8), key=_dt.date(2027, 5, 3), ym="2027-05",
@@ -910,6 +914,9 @@ def gw_link(area=None):
     d = dict(short=h["short"], n0=h["n0"], n1=h["n1"], slug=h["slug"])
     if area in AREAS_GW and os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{area}/index.html"):
         return dict(d, url=f"renkyu/2027/{h['slug']}/{area}/", nm=f"{AREA_JA.get(area, area)}の{h['nm']}", area=True)
+    g = GW_GROUP_OF.get(area)
+    if g and os.path.isfile(f"{OUT}/renkyu/2027/{h['slug']}/{g}/index.html"):
+        return dict(d, url=f"renkyu/2027/{h['slug']}/{g}/", nm=f"{GW_GROUPS[g][0]}の{h['nm']}", area=True)
     return dict(d, url=f"renkyu/2027/{h['slug']}/", nm=h["nm"], area=False)
 
 
