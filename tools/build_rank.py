@@ -263,8 +263,13 @@ for a in AREAS:
         _lo = "・".join(f"{m}月" for m in (_af.get("lows") or [])[:2])
         _all = "すべて" if _g["cnt"] == _g["n"] else (f"{round(_g['cnt'] / _g['n'] * 10)}割" if _g["cnt"] else "ありません")
         _big = _g["med"] >= 10000
-        _hd = (f'{esc(nm)}は、日にちで2人1万円以上変わる宿が<mark>{_all}</mark>。' if _big
-               else f'{esc(nm)}は、日にちで料金が<mark>変わりにくい</mark>エリア。')
+        if _big and _g["cnt"] == _g["n"]:   # 言い回し（2026/12/17 本人の指摘「日にちで、って何？」）
+            _hd = f'{esc(nm)}の宿は<mark>すべて</mark>、泊まる日しだいで2人1万円以上安くなります。'
+        elif _big and _g["cnt"]:
+            _hd = f'{esc(nm)}の宿の<mark>{_all}</mark>は、泊まる日しだいで2人1万円以上安くなります。'
+        else:
+            _hd = f'{esc(nm)}は、泊まる日を変えても料金が<mark>変わりにくい</mark>エリアです。'
+
         _k1 = (f'<div><dt>土曜より安い日（2人）</dt><dd class="g">約{man(_g["med"])}</dd></div>' if _big
                else f'<div><dt>土曜との差（2人）</dt><dd>約{man(_g["med"])}</dd></div>')
         _ag = (f'<div class="ag"><p class="ag-h">{_hd}</p><dl class="ag-k">{_k1}'

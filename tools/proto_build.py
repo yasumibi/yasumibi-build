@@ -5,6 +5,7 @@ import os, sys, re, json, shutil, subprocess, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = f"{ROOT}/data"; OUT = os.environ.get("YB_OUT", f"{ROOT}/../yasumibi-site")
 AREAS = ["atami", "sapporo"]
+NOTE = os.environ.get("YB_PROTO_NOTE", "1名・家族の料金はこの先60日（12/18〜）だけ")
 V = {"two": "2名", "one": "1名", "f1": "家族（大人2＋子ども1）", "f2": "家族（大人2＋子ども2）"}
 HOT = {a: [str(h["no"]) for h in json.load(open(f"{DATA}/hotels.json")) if h["area"] == a] for a in AREAS}
 allh = {n for v in HOT.values() for n in v}
@@ -15,7 +16,7 @@ def build(ck):
     if ck != "two":
         pd = f"{tmp}/prices"; shutil.copytree(f"{DATA}/prices", pd)
         for a in AREAS:
-            alt = json.load(open(f"{DATA}/research/proto/{ck}/{a}.json")); base = json.load(open(f"{pd}/{a}.json"))
+            alt = json.load(open(f"{os.environ.get('YB_PROTO_DIR') or DATA + '/research/proto'}/{ck}/{a}.json")); base = json.load(open(f"{pd}/{a}.json"))
             base.update({k: alt[k] for k in ("hotels", "fetched", "asof", "asof_date")}); json.dump(base, open(f"{pd}/{a}.json", "w"), ensure_ascii=False)
         env = dict(os.environ, YB_PRICE_DIR=pd)
     else:
@@ -43,7 +44,7 @@ def fix(html, ck, kind):
     html = html.replace("<head>", '<head><meta name="robots" content="noindex,nofollow">', 1)
     here = "areas/" + kind if kind in AREAS else "hotels/" + kind
     tabs = "".join(f'<a href="../../../{c}/{here}/"{" class=on" if c == ck else ""}>{n}</a>' for c, n in V.items())
-    bar = (f'<div class="pvbar"><b>試作（非公開）</b>誰と行く：{tabs}<small>1名・家族の料金はこの先60日（12/18〜）だけ</small></div>'
+    bar = (f'<div class="pvbar"><b>試作（非公開）</b>誰と行く：{tabs}<small>{NOTE}</small></div>'
            '<style>.pvbar{position:sticky;top:0;z-index:999;background:#15171c;color:#fff;padding:8px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}'
            '.pvbar b{color:#ffd84d;margin-right:6px}.pvbar a{color:#fff;border:1px solid #555;border-radius:999px;padding:3px 10px;text-decoration:none}'
            '.pvbar a.on{background:#06C755;border-color:#06C755}.pvbar small{width:100%;color:#aaa;font-size:11px}</style>')
