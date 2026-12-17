@@ -17,6 +17,7 @@ LONG = {"one": "大人1名", "f1": "大人2名＋小学生1名", "f2": "大人2�
 JST = datetime.timezone(datetime.timedelta(hours=9))
 TODAY = datetime.datetime.now(JST).date()
 MARK = "<!--pplbar-->"
+OTH = '<button type="button" class="ppl-oth" aria-expanded="false" aria-controls="ppl-o">その他 ▾</button>'   # 当てはまらない人数（ppl.js が選ぶ欄を出す）
 
 
 def load(ck, area):
@@ -43,7 +44,7 @@ def bar_links(area, cur, base_two):
     """エリアページの帯。base_two＝2名のページへの相対パス"""
     tabs = [("two", "2名", base_two)] + [(ck, lab, base_two + slug + "/") for ck, (slug, lab, _) in CK.items()]
     a = "".join(f'<a href="{h}" data-bn="ppl_{ck}" data-bn-p="ppl"{" class=on aria-current=page" if ck == cur else ""}>{lab}</a>' for ck, lab, h in tabs)
-    return a
+    return a + OTH
 
 
 def bar(inner, note):
@@ -150,7 +151,7 @@ def main():
             open(f, "w", encoding="utf-8").write(put_bar(h, bar(bar_links(a, "two", ""), ""))); nar += 1
     # 宿ページの帯（中身は hotel.js が作る。人数別の料金があるエリアの宿だけ）
     nh = 0
-    tabs = '<button type="button" data-ppl="two" aria-pressed="true">2名</button>' + "".join(f'<button type="button" data-ppl="{ck}" aria-pressed="false">{lab}</button>' for ck, (_, lab, _) in CK.items())
+    tabs = '<button type="button" data-ppl="two" aria-pressed="true">2名</button>' + "".join(f'<button type="button" data-ppl="{ck}" aria-pressed="false">{lab}</button>' for ck, (_, lab, _) in CK.items()) + OTH
     for slug in os.listdir(f"{OUT}/hotels"):
         f = f"{OUT}/hotels/{slug}/index.html"
         if not os.path.isfile(f): continue
