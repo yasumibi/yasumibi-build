@@ -279,8 +279,8 @@ page = f"""<!doctype html>
           <input type="date" id="f-date" min="{dmin}" max="{dmax}" value="{date_default}"></label>
         <label class="fld" id="w-range" hidden><span>前後の日も見る</span>
           <select id="f-range"><option value="0">この日だけ</option><option value="1">前後1日も見る</option><option value="3">前後3日も見る（記念日など）</option></select></label>
-        <label class="fld" id="w-wd"><span>曜日・泊数</span>
-          <select id="f-wd"><option value="all">こだわらない</option><option value="sat">土曜泊</option><option value="wk">日〜木曜泊</option><option value="n2">2泊する（合計が安い2日）</option></select></label>
+        <label class="fld" id="w-wd"><span>泊まり方</span>
+          <select id="f-wd"><option value="all">1泊（いつでも）</option><option value="sat">1泊・土曜に泊まる</option><option value="wk">1泊・平日に泊まる</option><option value="n2">2泊</option><option value="n3">3泊</option><option value="n4">4泊</option></select></label>
         <label class="fld" id="w-ppl"><span>泊まる人数</span>
           <select id="f-ppl"><option value="1-0">大人1人</option><option value="2-0" selected>大人2人</option><option value="3-0">大人3人</option><option value="4-0">大人4人</option><option value="5-0">大人5人</option><option value="2-1">大人2＋子ども1</option><option value="2-2">大人2＋子ども2</option><option value="2-3">大人2＋子ども3</option><option value="1-1">大人1＋子ども1</option></select></label>
         <button type="submit" class="go" id="f-go">神日を探す</button>
