@@ -107,7 +107,7 @@ def build(area, made, h=None):
     lo = min(ok, key=lambda x: (x["r"], x["d"])); hi = max(ok, key=lambda x: (x["r"], x["d"]))
     say = lambda x: (f'ふだんの土曜より<b>約{-round(x["r"] * 100)}%安い</b>' if round(x["r"] * 100) < 0 else "ふだんの土曜と同じくらい")
     bs, (lgn, lgk) = sched(h)
-    sm = (f'<li>2027年の{HN}：<b>{bs}</b>（有給{lgk}日で最大{lgn}連休。<a href="../">{HS}の日程と有給の足し方</a>）</li>'
+    sm = (f'<li>2027年の{HN}：<b>{bs}</b>（有給{lgk}日取得で最大{lgn}連休。<a href="../">{HS}の日程と有給の足し方</a>）</li>'
           f'<li>{esc(nm)}の宿がいちばん安い日：<span class="kd-y">{lab(lo["d"])}泊</span> {say(lo)}</li>')
     if hi is not lo and round(hi["r"] * 100) > 0:
         sm += f'<li>いちばん高い日：{lab(hi["d"])}泊 ふだんの土曜より約{round(hi["r"] * 100)}%高い</li>'

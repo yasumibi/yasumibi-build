@@ -253,7 +253,7 @@ def ev_section(e, base, i):
     if pg: hot += f'<p class="gd-next"><a href="{pg["slug"]}/">{esc(pg["nm"])}の日ごとの宿泊料金を見る →</a></p>'
     return f"""<section class="rsec rky gd-ev" id="e{e['a']:%m%d}">
   <h2><span class="rky-l">{esc(nm)}</span><span class="rky-n">{'最大' if bl else ''}{bn}連休</span></h2>
-  <p class="rlead">{lab(e['a'])}〜{lab(e['b'])}｜そのままで<b>{base_s}</b>{f'。有給{len(bl)}日で<b>{bn}連休</b>' if bl else ''}</p>
+  <p class="rlead">{lab(e['a'])}〜{lab(e['b'])}｜そのままで<b>{base_s}</b>{f'。有給{len(bl)}日取得で<b>{bn}連休</b>' if bl else ''}</p>
   {strip(bx, by, set(bl))}{note}
   {opts}
   {hot}
@@ -293,7 +293,7 @@ def hub_list(evs, pages):
         inner = f'<span class="rh-n">{esc(nm)}</span><span class="rh-d">{base_s}</span>{ks}{pr}'
         lis += (f'<li><a href="{pg["slug"]}/">{inner}<span class="rh-ar" aria-hidden="true">›</span></a></li>' if pg else f'<li><div>{inner}</div></li>')
     sel = "".join(f'<button type="button" data-k="{k}" aria-pressed="{"true" if k == 1 else "false"}">{k}日</button>' for k in (1, 2, 3))
-    cn = "".join(f'<span class="rh-k k{k}">2027年に、有給{k}日で4連休以上になるのは<b>{cnt[k]}回</b></span>' for k in (1, 2, 3))
+    cn = "".join(f'<span class="rh-k k{k}">2027年に、有給{k}日取得で4連休以上になるのは<b>{cnt[k]}回</b></span>' for k in (1, 2, 3))
     js = ("<script>(function(){var w=document.getElementById('rh');if(!w)return;var bs=w.querySelectorAll('.rh-sel button');"
           "bs.forEach(function(b){b.addEventListener('click',function(){w.setAttribute('data-k',b.dataset.k);"
           "bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});});});})();</script>")
@@ -319,7 +319,7 @@ def build_2027(pages):
     tbl = "".join(f'<tr><td>{d.month}月{d.day}日（{WD[d.weekday()]}）</td><td>{esc(n)}</td></tr>' for d, n in hs)
     secs, js = hub_list(evs, pages)
     body = f"""<header class="ok-hd"><h1>2027年の連休カレンダー</h1>
-  <ul class="ld"><li>祝日：<b>{len(hs)}日</b></li><li>そのままで3連休以上：<b>{len(three)}回</b></li><li>有給1日で4連休以上：<b>{len(plus1)}回</b></li><li>有給1日でいちばん長い連休：{esc(nick(longest['opts'][0][0], longest['opts'][0][1]))}の<b>{ln1}連休</b></li></ul></header>
+  <ul class="ld"><li>祝日：<b>{len(hs)}日</b></li><li>そのままで3連休以上：<b>{len(three)}回</b></li><li>有給1日取得で4連休以上：<b>{len(plus1)}回</b></li><li>有給1日取得でいちばん長い連休：{esc(nick(longest['opts'][0][0], longest['opts'][0][1]))}の<b>{ln1}連休</b></li></ul></header>
 {secs}
 <section class="rsec"><h2>2027年のカレンダー</h2>
   <p class="mc-lg"><span class="hd">祝日</span><span class="pl">有給をおすすめする日</span></p>
@@ -744,7 +744,7 @@ def rp_page(cfg, prev, nxt):
     sm = (f'<li>そのままで：<b>{ev["n"]}連休</b>（{lab(ev["a"])}〜{lab(ev["b"])}）{"　※12/29〜1/3がお休みの場合" if nyr_note else ""}</li>' if ev["n"] >= 2
           else f'<li>そのままで：<b>祝日の1日だけ</b>（{lab(ev["a"])}）</li>')
     for o in opts:
-        sm += f'<li>有給{len(o[2])}日で：<b>{(o[1] - o[0]).days + 1}連休</b>（{lab(o[0])}〜{lab(o[1])}）</li>'
+        sm += f'<li>有給{len(o[2])}日取得で：<b>{(o[1] - o[0]).days + 1}連休</b>（{lab(o[0])}〜{lab(o[1])}）</li>'
     if lo is not None:
         sm += (f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo["d"])}泊</span> ふだんの土曜より<b>約{-round(lo["r"] * 100)}%安い</b></li>'
                if lo["r"] < 0 else f'<li>宿がいちばん安い日：<span class="kd-y">{lab(lo["d"])}泊</span>（ふだんの土曜と同じくらい）</li>')

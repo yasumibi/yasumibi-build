@@ -116,7 +116,7 @@ def strip(c):
 
 def quip(c, r, k):
     nm = esc(H[r["no"]]["name"]); day = lab(r["lo"][0])
-    if c["n"] >= 7: return f"有給1日で{c['n']}連休になります。{nm}は{day}泊にすると{r['save']:,}円安くなります。"
+    if c["n"] >= 7: return f"有給1日取得で{c['n']}連休になります。{nm}は{day}泊にすると{r['save']:,}円安くなります。"
     lines = [f"{nm}は{day}泊にすると{r['save']:,}円安くなります。",
              f"{nm}は、{day}泊なら{r['save']:,}円安くなります。",
              f"同じ連休・同じ宿でも、{nm}は{day}泊にすると{r['save']:,}円安くなります。"]
