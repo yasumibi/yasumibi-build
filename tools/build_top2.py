@@ -17,6 +17,16 @@ from common import CARD_CAMP, card_extra, CARD_AFF
 import listdata as L
 
 
+def _ppl_areas():
+    """人数別のエリアページがあるエリア（2026/12/17）。トップの検索で 1名・家族を選んだら、そのページへ移る"""
+    import os as _o
+    out = []
+    for sl in ("hitori", "kazoku3", "kazoku4"):
+        d = f"{OUT}/areas"
+        out.append(sl + ":" + ",".join(sorted(a for a in (_o.listdir(d) if _o.path.isdir(d) else []) if _o.path.isfile(f"{d}/{a}/{sl}/index.html"))))
+    return "|".join(out)
+
+
 def hero_long(base):
     """最初の画面の、GW（5/10からはお盆）の特集の案内（ライトグリーンの帯。2026/12/16 本人OK）。押すと特集へ。GA4 は banner_click（place＝hero）"""
     g = gw_link()
@@ -282,7 +292,7 @@ page = f"""<!doctype html>
         <label class="fld" id="w-wd"><span>泊まり方</span>
           <select id="f-wd"><option value="all">1泊（いつでも）</option><option value="sat">1泊・土曜に泊まる</option><option value="wk">1泊・平日に泊まる</option><option value="n2">2泊</option><option value="n3">3泊</option><option value="n4">4泊</option></select></label>
         <label class="fld" id="w-ppl"><span>泊まる人数</span>
-          <select id="f-ppl"><option value="1-0">大人1人</option><option value="2-0" selected>大人2人</option><option value="3-0">大人3人</option><option value="4-0">大人4人</option><option value="5-0">大人5人</option><option value="2-1">大人2＋子ども1</option><option value="2-2">大人2＋子ども2</option><option value="2-3">大人2＋子ども3</option><option value="1-1">大人1＋子ども1</option></select></label>
+          <select id="f-ppl" data-ppl-areas="{_ppl_areas()}"><option value="1-0">大人1人</option><option value="2-0" selected>大人2人</option><option value="3-0">大人3人</option><option value="4-0">大人4人</option><option value="5-0">大人5人</option><option value="2-1">大人2＋子ども1</option><option value="2-2">大人2＋子ども2</option><option value="2-3">大人2＋子ども3</option><option value="1-1">大人1＋子ども1</option></select></label>
         <button type="submit" class="go" id="f-go">神日を探す</button>
         <p class="ppl-note" hidden></p>
         <div class="cands" id="w-cands" hidden><span class="cl">ほかに休めそうな日</span><div class="cl2" id="f-cands"></div><button type="button" class="cadd" id="f-add">＋日付を追加</button></div>

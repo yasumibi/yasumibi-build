@@ -57,6 +57,7 @@ jobs:
           python3 tools/build_card.py
           python3 tools/build_cards.py
           python3 tools/build_rank.py
+          python3 tools/build_people.py      # 人数の切りかえ（1名・家族）：エリアの人数別ページ・宿ページ用の料金・帯（build_rank のあと）
           python3 tools/build_renkyu.py
           python3 tools/build_guides.py
           python3 tools/build_gw_area.py     # エリア×GWのページ（/renkyu/2027/gw/<エリア>/）

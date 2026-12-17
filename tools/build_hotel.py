@@ -214,7 +214,7 @@ for meta in AREA["hotels"]:
     if str(meta["no"]) not in INFO: continue   # 写真・アクセスがまだ無い宿は、施設情報を取ってから作る
     slug, name, full = SLUG[meta["no"]]
     months, asof = months_for(meta)
-    H = dict(slug=slug, no=meta["no"], name=name, full=full, area=AREA_JA[meta["area"]], sub=meta["loc"], tier=TIER_JA[meta["tier"]],
+    H = dict(slug=slug, no=meta["no"], name=name, full=full, area=AREA_JA[meta["area"]], ak=meta["area"], sub=meta["loc"], tier=TIER_JA[meta["tier"]],
              avg=meta["avg"], cnt=meta["cnt"], asof=asof, aff=AFF, months=months)
     # 泊まる日ごとの取得日時（楽天の規約：1時間に1回より少ない更新なので、料金のそばに更新日時を出す）
     _fe = FETCHED.get(meta["area"], {}); _pr = PRH.get(str(meta["no"]), {})

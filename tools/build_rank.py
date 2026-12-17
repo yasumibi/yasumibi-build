@@ -261,7 +261,7 @@ for a in AREAS:
     _g = area_gap(nos); _ag = ""
     if _g:
         _lo = "・".join(f"{m}月" for m in (_af.get("lows") or [])[:2])
-        _all = "すべて" if _g["cnt"] == _g["n"] else (f"{round(_g['cnt'] / _g['n'] * 10)}割" if _g["cnt"] else "ありません")
+        _all = "すべて" if _g["cnt"] == _g["n"] else (f"{min(9, round(_g['cnt'] / _g['n'] * 10))}割" if _g["cnt"] else "ありません")   # 全部でないのに「10割」と出さない（2026/12/17）
         _big = _g["med"] >= 10000
         if _big and _g["cnt"] == _g["n"]:   # 言い回し（2026/12/17 本人の指摘「日にちで、って何？」）
             _hd = f'{esc(nm)}の宿は<mark>すべて</mark>、泊まる日しだいで2人1万円以上安くなります。'
