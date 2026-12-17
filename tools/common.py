@@ -121,7 +121,7 @@ WINDOW_START = _dt.date(*MONTHS[0], 1)
 _ly, _lm = _add_months(*MONTHS[-1], 1)
 WINDOW_END = _dt.date(_ly, _lm, 1) - _dt.timedelta(days=1)
 
-PRICE_DIR = f"{DATA}/prices"
+PRICE_DIR = os.environ.get("YB_PRICE_DIR") or f"{DATA}/prices"   # 試作で別の料金を使うとき（2026/12/17）
 
 
 def price_file(area):
