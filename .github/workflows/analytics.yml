@@ -43,6 +43,7 @@ jobs:
         if: steps.chk.outputs.skip != 'true'
         with: { python-version: "3.12" }
       - name: GA4 と Cloudflare から取り出す
+        id: fetch
         if: steps.chk.outputs.skip != 'true'
         env:
           GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
@@ -56,10 +57,13 @@ jobs:
           python3 tools/fetch_analytics.py ${{ github.event.inputs.day }}
       - name: 結果の概要（鍵は出さない）
         if: steps.chk.outputs.skip != 'true'
+        continue-on-error: true   # 概要が失敗しても、次の保存は必ず動かす（2026/12/21）
         run: |
           python3 - <<'PY'
-          import json, glob
-          f = sorted(glob.glob('data/analytics/*.json'))[-1]; d = json.load(open(f))
+          import json, glob, re
+          # 週のファイル（YYYY-Www.json）だけを見る。index_check_*.json などは読まない（2026/12/21）
+          f = sorted(x for x in glob.glob('data/analytics/*.json') if re.search(r'/\d{4}-W\d{2}\.json$', x))[-1]; d = json.load(open(f))
+          print(f"::notice title=ファイル::{f}")
           print(f"::notice title=GA4::{list(d['ga4'])} totals={d['ga4'].get('totals')}")
           print(f"::notice title=Cloudflare::{list(d['cloudflare'])} totals={d['cloudflare'].get('totals')} sites={d['cloudflare'].get('sites')}")
           sc = d.get('search_console') or {}; print(f"::notice title=Search Console::site={sc.get('site')} totals={sc.get('totals')} 途中の日={sc.get('provisional_days')}")
@@ -77,10 +81,10 @@ jobs:
           for e in d['errors']: print(f"::warning title={e['where']}::{e['error'][:600]}")
           PY
       - name: 非公開の yasumibi-data に保存
-        if: ${{ github.event.inputs.save != 'no' && steps.chk.outputs.skip != 'true' }}
+        if: ${{ always() && steps.fetch.outcome == 'success' && github.event.inputs.save != 'no' && steps.chk.outputs.skip != 'true' }}   # 取り出しが成功していれば、概要が失敗しても保存する（2026/12/21）
         working-directory: data
         run: |
           git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"
           git add analytics/
-          git diff --cached --quiet || git commit -m "アクセス集計 $(ls -t analytics | head -1 | sed 's/.json//')"
+          git diff --cached --quiet || git commit -m "アクセス集計 $(ls -t analytics | grep -E '^[0-9]{4}-W[0-9]{2}\.json$' | head -1 | sed 's/.json//')"
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
