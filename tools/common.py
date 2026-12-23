@@ -623,6 +623,16 @@ def _osu_load():
     return _OSU
 
 
+import unicodedata
+
+
+def parking_text(no, n=140):
+    """宿ページの「駐車場」：宿が楽天トラベルに書いている駐車場の説明を、そのまま短く（2026/12/24）。無料・有料の自動判定はしない"""
+    t = unicodedata.normalize("NFKC", ((_osu_load().get(int(no), {}).get("ex") or {}).get("parking") or "")).strip()   # 全角の数字・英字をそろえる
+    t = re.sub(r"[ \u3000\t\r\n]+", "　", t).strip("　")
+    return t if len(t) <= n else t[:n - 1] + "…"
+
+
 def room_img(no):
     return (_osu_load().get(int(no), {}).get("ex") or {}).get("room_img") or ""
 

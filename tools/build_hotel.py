@@ -99,7 +99,7 @@ def tabbar(base, cur):
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import summary_rows, is_b, plan_s, plan_l, COND_PLAN, usual_price, is_hc, place_of, lowest_upcoming, WD_JA, summary_text, ev_bar_line
 from common import CARD_CAMP, CARD_BONUS, camp_html, camp_live, camp_ok
-from common import FETCHED, PRH, fa_label, fa_range, PRICE_NOTE, TODAY
+from common import FETCHED, PRH, fa_label, fa_range, PRICE_NOTE, TODAY, parking_text
 from common import AREAS, gw_link
 from tagarea import pages_for_hotel
 from common import tabbar, footer, site_header, og_meta, load_area, logo_html, CARD_AFF, SLUG, jan_min, MONTHS, DEFAULT_YM, KY, KM, ASOF_BY_AREA, ASOF, AREA_JA, month_prices
@@ -301,6 +301,7 @@ for meta in AREA["hotels"]:
     else:
         title = f"{name}の安い日・最安値｜{place_of(meta)}｜YASUMIBI"
         desc = f"{name}（{place_of(meta)}）が安い日を、この先半年のすべての日で調べています。楽天トラベルの料金から毎日更新。"
+    _pk = parking_text(meta["no"])   # 駐車場（宿の説明をそのまま。2026/12/24）
     _rows = summary_rows(meta["no"])   # 文章ではなく、数字が先に目に入る表にする（2026/11/10 案B）
     # 月ごとの料金を、HTMLの文字でも出す（2026/12/15。カレンダーはJSで描くので、日ごとの料金が文字になっていなかった）
     _fut = lambda mm: [(datetime.date(mm["y"], mm["m"], i + 1), v) for i, v in enumerate(mm["p"][:mm["days"]]) if v and datetime.date(mm["y"], mm["m"], i + 1) > TODAY]
@@ -427,7 +428,7 @@ for meta in AREA["hotels"]:
         {feat_html(meta["no"], name, info_link)}
         <!--xf-a-->{_tags_html}
         {room_html}
-        <dl class="acc"><dt>アクセス</dt><dd>{esc(info.get('access',''))}</dd><dt>最寄り駅</dt><dd>{esc(info.get('station',''))}</dd></dl>
+        <dl class="acc"><dt>アクセス</dt><dd>{esc(info.get('access',''))}</dd><dt>最寄り駅</dt><dd>{esc(info.get('station',''))}</dd>{(f'<dt>駐車場</dt><dd>{esc(_pk)}</dd>') if _pk else ''}</dl>
         <p class="note">※宿の情報・評価・口コミは楽天トラベルの掲載内容です（2026年10月21日時点）。</p>
       </section>
 
