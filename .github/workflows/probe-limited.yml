@@ -1,0 +1,39 @@
+# 限定プランの調べ（手で動かす。2026/12/23）。サイトは変えない。結果は非公開の yasumibi-data/research/ にだけ置く
+name: 限定プランの調べ
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "調べる日（カンマ区切り。空欄＝2027-02-17,2027-02-20）"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: rakuten-api          # 楽天APIを同時に2つ使わない（1秒1回）
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: yasumibi/yasumibi-data, token: "${{ secrets.SITE_PUSH_TOKEN }}", path: data }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: プランごとに取って数える（ログは集計だけ）
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          YB_REFERER: https://yasumibi.com/
+          YB_DATES: ${{ github.event.inputs.dates }}
+          YB_BUDGET_MIN: "225"
+        run: python3 tools/probe_limited.py
+      - name: 保存（非公開のデータ置き場）
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "yasumibi-bot"; git config user.email "yasumibi@users.noreply.github.com"
+          git add research
+          git diff --cached --quiet || git commit -m "限定プランの調べ $(TZ=Asia/Tokyo date +%F)"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
