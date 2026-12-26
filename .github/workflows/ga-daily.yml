@@ -1,0 +1,21 @@
+name: 日ごとのイベント回数（GA4・調べ用）
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "はじめの日（例: 2026-12-20）", default: "2026-12-20" }
+      to: { description: "おわりの日（例: 2026-12-26）", default: "2026-12-26" }
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - env:
+          GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
+        run: |
+          pip install -q google-auth requests
+          python3 tools/ga_daily.py "${{ github.event.inputs.from }}" "${{ github.event.inputs.to }}"
