@@ -272,7 +272,7 @@ for a in AREAS:
 
         _k1 = (f'<div><dt>土曜より安い日（2名）</dt><dd class="g">約{man(_g["med"])}</dd></div>' if _big
                else f'<div><dt>土曜との差（2名）</dt><dd>約{man(_g["med"])}</dd></div>')
-        _ag = (f'<div class="ag"><p class="ag-h">{_hd}</p><dl class="ag-k">{_k1}'
+        _ag = (f'<div class="ag"><p class="ag-h">{_hd}</p><!--top1--><dl class="ag-k">{_k1}'
                f'<div><dt>1万円以上変わる宿</dt><dd>{_g["cnt"]}<small>／{_g["n"]}軒</small></dd></div>'
                + (f'<div><dt>安い時期</dt><dd>{_lo}</dd></div>' if _lo else "")
                + f'</dl><p class="ag-c">条件：2名1室・{plan_l(a["key"])}の、その日いちばん安いプラン／★4.3以上の宿だけ／毎日更新</p></div>')
@@ -289,6 +289,7 @@ for a in AREAS:
         _ag += (f'<p class="rp-near"><a href="{base}takai-hi/{a["key"]}/"><span>{esc(nm)}のホテルが{_tk["kind"]}：{_tr}（ふだんの約{_tk["r"]:.1f}倍）'
                 f'<small>高い日・安い日を、ふだんの同じ曜日とくらべて</small></span><span aria-hidden="true">›</span></a></p>')
     _ym = L.pick_ym(_af.get("lows"))
+    _ag = _ag.replace("<!--top1-->", L.top1_html(a["key"], base, _ym), 1)   # 一覧と同じ月の1位
     body = _ag + _sum + L.list_section(a["key"], base, ym=_ym)
     # 下のランキングも、一覧と同じ月の料金で比べる（2026/12/1。一覧はエリアの安い月で開くため）
     KY, KM = int(_ym[:4]), int(_ym[5:7])

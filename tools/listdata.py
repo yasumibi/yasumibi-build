@@ -171,6 +171,36 @@ def link(no, y, m, d, n=1):
     return f"https://hb.afl.rakuten.co.jp/hgc/{AFF}/?pc={q}&m={q}"
 
 
+def _sorted_rows(area, ym=None):
+    """最初に開く月・こだわらない・安い順の (h, 料金, 日の並び) と (年, 月)。first_rows と top1_html で同じ順にする"""
+    KEY = ym or DEF_KEY
+    mm = next(x for x in MONTHS_L if f"{x['y']}-{x['m']:02d}" == KEY)
+    y, m = mm["y"], mm["m"]
+    past = mm["days"] if (y, m) < (TODAY.year, TODAY.month) else (TODAY.day - 1 if (y, m) == (TODAY.year, TODAY.month) else 0)
+    rows = []
+    for h in HOTELS_L:
+        if area and h["area"] != area: continue
+        p = [0 if i < past else v for i, v in enumerate(h["p"][KEY])]
+        vs = [v for v in p if v]
+        if not vs: continue
+        v = min(vs); days = [i + 1 for i, x in enumerate(p) if x == v]
+        rows.append((h, v, days))
+    rows.sort(key=lambda r: r[1])
+    return rows, y, m
+
+
+def top1_html(area, base, ym=None):
+    """エリアページの見出しの下に「安い順の1位」を1行（2026/12/27 案A。楽天トラベルへのボタンを最初の画面に）。一覧の1行目と同じ中身"""
+    rows, y, m = _sorted_rows(area, ym)
+    if not rows: return ""
+    h, v, days = rows[0]
+    dl = "・".join(lab(y, m, d) for d in days[:2]) + (f"など{len(days)}日" if len(days) > 2 else "")
+    return (f'<div class="top1" data-place="top1"><p class="t1-l">{m}月でいちばん安い宿（安い順の1位）</p>'
+            f'<div class="t1-b"><a class="t1-n" href="{base}hotels/{h["slug"]}/">{esc(h["name"])}</a>'
+            f'<div class="rk2"><i class="kd">神日</i>{dl} <b>¥{v:,}</b></div></div>'
+            f'<a class="rgo" href="{link(h["no"], y, m, days[0])}"{bk_attr(h["no"], datetime.date(y, m, days[0]))} target="_blank" rel="noopener sponsored">楽天トラベルで見る</a></div>')
+
+
 def first_rows(area, base, ym=None):
     """最初に開く月・こだわらない・安い順。過ぎた日は除く。"""
     KEY = ym or DEF_KEY

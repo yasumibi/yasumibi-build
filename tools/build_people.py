@@ -104,6 +104,13 @@ def area_pages(ck, a, o, end):
     h = open(src, encoding="utf-8").read()
     h = fix_text(h, ck)
     h = fix_list(h, end)
+    if 'class="top1"' not in h:   # 見出しの下の「安い順の1位」：この人数の一覧の1行目を list.js が埋める（2026/12/27）
+        _dm = re.search(r'"def_ym":"\d{4}-(\d{2})"', h)
+        _ml = f"{int(_dm.group(1))}月で" if _dm else ""
+        h = re.sub(r'(<p class="ag-h">.*?</p>)', lambda m: m.group(1) + (
+            f'<div class="top1" data-place="top1" data-fill="1" hidden><p class="t1-l">{_ml}いちばん安い宿（安い順の1位）</p>'
+            '<div class="t1-b"><a class="t1-n" href="#"></a><div class="rk2"></div></div>'
+            '<a class="rgo" href="#" target="_blank" rel="noopener sponsored">楽天トラベルで見る</a></div>'), h, count=1, flags=re.S)
     h = re.sub(r'srcset="[^"]*"', lambda m: m.group(0).replace(", ../../", ", ../../../"), h)   # srcset の2つ目から
     h = h.replace('="../../', '="../../../')
     h = h.replace("<head>", '<head><meta name="robots" content="noindex,follow">', 1)
