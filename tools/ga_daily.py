@@ -13,7 +13,7 @@ def run(dims, mets, flt=None, limit=500):
     if flt: body["dimensionFilter"] = flt
     r = s.post(url, json=body, timeout=60); r.raise_for_status()
     return [[v["value"] for v in row.get("dimensionValues", [])] + [v["value"] for v in row["metricValues"]] for row in r.json().get("rows", [])]
-EV = ["rakuten_travel", "sheet_open", "rakuten_card", "card_holder", "card_entry"]
+EV = ["rakuten_travel", "sheet_open", "rakuten_card", "card_holder", "card_entry", "click", "rakupack", "banner_click"]
 f = {"filter": {"fieldName": "eventName", "inListFilter": {"values": EV}}}
 print("## 日ごとの訪問者・セッション（date, totalUsers, sessions）")
 for r in sorted(run(["date"], ["totalUsers", "sessions"])): print("\t".join(r))
@@ -21,6 +21,8 @@ print("## 日ごと×イベント（date, event, count）")
 for r in sorted(run(["date", "eventName"], ["eventCount"], f)): print("\t".join(r))
 print("## 日ごと×イベント×機器（date, event, device, count）")
 for r in sorted(run(["date", "eventName", "deviceCategory"], ["eventCount"], f)): print("\t".join(r))
+print("## click（外へのリンク）の行き先（date, linkDomain, count）")
+for r in sorted(run(["date", "linkDomain"], ["eventCount"], {"filter": {"fieldName": "eventName", "stringFilter": {"value": "click"}}})): print("\t".join(r))
 print("## 日ごと×機器の訪問者（date, device, users）")
 for r in sorted(run(["date", "deviceCategory"], ["totalUsers"])): print("\t".join(r))
 try:
