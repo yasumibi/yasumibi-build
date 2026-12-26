@@ -403,12 +403,12 @@ for meta in AREA["hotels"]:
 
     <div class="wrap">
       {_sum}<!--xf-b-->
-      <section class="sv" aria-labelledby="sv-h">
-    <div class="sv-hd"><h2 id="sv-h">この宿をいちばん安く泊まるには</h2><span class="pr">PR</span></div>
+      <section class="sv" aria-labelledby="sv-h"><details class="sv-d">
+    <summary class="sv-hd"><h2 id="sv-h">この宿をいちばん安く泊まるには</h2><span class="pr">PR</span><span class="sv-sub">楽天カードの特典・事前決済のポイント</span></summary>
     <p class="sv-price" id="sv-price">{svp0}</p>
     <div id="sv-card"></div>
     <a class="sv-go" href="{base}rakuten-card/">楽天カードについて詳しく見る <span aria-hidden="true">→</span></a>
-  </section>{pack_html}
+  </details></section>{pack_html}
 
 
 
