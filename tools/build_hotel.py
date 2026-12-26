@@ -383,8 +383,9 @@ for meta in AREA["hotels"]:
             <div class="kp"><span id="k-price" class="num">{k_price0}</span><span class="u">2名{PS}・税込</span></div>
           </div>
           <p class="hsv" id="hsv">{hsv0}</p>
-          <div class="hact">
-            <button type="button" class="fav" id="fav" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg><span>お気に入り</span></button>
+          <div class="hact g2">
+            <button type="button" class="fav" id="fav" aria-pressed="false" aria-label="お気に入り"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg><span>お気に入り</span></button>
+            <a class="hgo" id="h-cta" href="{esc(cta0)}" target="_blank" rel="noopener sponsored">楽天トラベルで予約へ</a>
           </div>
         </div>
         <section class="blk hcal-top" aria-labelledby="calh">
