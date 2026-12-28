@@ -15,7 +15,7 @@ DATA = os.environ.get("YB_DATA", os.path.join(ROOT, "data"))
 JST = dt.timezone(dt.timedelta(hours=9))
 CF_SITE_TAG = os.environ.get("CF_SITE_TAG") or "0a93914d9d3d4e50838308c6548442f3"   # Cloudflare Web Analytics のサイト（yasumibi-site.pages.dev +2。秘密ではない）
 INTERNAL_FILTER_SINCE = dt.datetime(2026, 11, 16, 10, 31, tzinfo=dt.timezone(dt.timedelta(hours=9)))   # GA4 の内部トラフィックのフィルタを「有効」にした日時
-EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry", "section_view", "calendar_open", "hotel_open", "search_result"]   # section_view：エリアページの区画が見られた（2026/12/1）
+EVENTS = ["rakuten_travel", "rakuten_coupon", "rakuten_pack", "rakuten_card", "other_card", "favorite_add", "search", "sheet_open", "card_holder", "card_entry", "section_view", "calendar_open", "hotel_open", "search_result", "sv_open"]   # sv_open：宿ページ「この宿をいちばん安く泊まるには」を開いた（2026/12/27）。section_view：エリアページの区画が見られた（2026/12/1）
 
 # ---- 対象の週
 if len(sys.argv) > 1:
@@ -66,6 +66,12 @@ def ga4():
     g["sources"] = run(["sessionSource", "sessionMedium"], ["sessions"], 30, "sessions")
     g["pages"] = run(["pagePath"], ["screenPageViews", "sessions"], 40, "screenPageViews")
     g["devices"] = run(["deviceCategory"], ["sessions", "screenPageViews"], 10, "sessions")
+    # 宿ページ（/hotels/）全体のPVとセッション（2026/12/28。pages は上位40だけなので合計が読めなかった）
+    try:
+        hp = run([], ["screenPageViews", "sessions", "totalUsers"], 1, None, {"filter": {"fieldName": "pagePath", "stringFilter": {"matchType": "BEGINS_WITH", "value": "/hotels/"}}})
+        g["hotel_pages"] = hp[0] if hp else {"screenPageViews": 0, "sessions": 0, "totalUsers": 0}
+    except Exception as e:
+        err("ga4.hotel_pages", e)
     ev_f = {"filter": {"fieldName": "eventName", "inListFilter": {"values": EVENTS}}}
     g["events"] = run(["eventName"], ["eventCount"], 20, "eventCount", ev_f)
     # どのページ・どの場所から：カスタムディメンション（GA4で登録したもの）。未登録なら、ここだけ飛ばす
@@ -367,11 +373,23 @@ def sc_fetch(s, d0, d1):
                            ctr=round(row["ctr"], 4), position=round(row["position"], 1)) for row in (r.json().get("rows", []) if r.status_code == 200 else [])]
             except Exception:
                 aq = []
+            # 宿ページで表示があったページの数を、上限なしで数える（2026/12/28。ページ全体の問い合わせが300行で止まった週があったため）
+            hot = set(); start = 0
+            while True:
+                body = {"startDate": d0.isoformat(), "endDate": d1.isoformat(), "dimensions": ["page"], "rowLimit": 25000, "startRow": start, "dataState": "all", "type": "web",
+                        "dimensionFilterGroups": [{"filters": [{"dimension": "page", "operator": "contains", "expression": "/hotels/"}]}]}
+                r = s.post(url, json=body, timeout=60)
+                if r.status_code != 200: raise RuntimeError(f"{r.status_code} {r.text[:300]}")
+                rows = r.json().get("rows", [])
+                hot.update(urllib.parse.urlparse(row["keys"][0]).path for row in rows if row.get("impressions", 0) > 0)
+                if len(rows) < 25000: break
+                start += 25000
+            pwi = sc_page_counts(allp); pwi["hotels_all"] = len(hot)
             return {"site": site, "totals": tot[0] if tot else {"clicks": 0, "impressions": 0},
                     "area_pages": by_imp([r for r in allp if "/areas/" in r["page"]], 200), "area_queries": by_imp(aq, 500),
                     "daily": sorted(q(["date"], 10), key=lambda r: r["date"]),
                     "queries": by_imp(allq, 300), "watch_queries": watch, "pages": by_imp(allp, 300), "devices": q(["device"], 5),
-                    "pages_with_impressions": sc_page_counts(allp)}
+                    "pages_with_impressions": pwi}
         except Exception as e:
             last = e   # ドメインのプロパティで無ければ、URLのプロパティで試す
     raise last

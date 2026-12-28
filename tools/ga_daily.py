@@ -13,7 +13,7 @@ def run(dims, mets, flt=None, limit=500):
     if flt: body["dimensionFilter"] = flt
     r = s.post(url, json=body, timeout=60); r.raise_for_status()
     return [[v["value"] for v in row.get("dimensionValues", [])] + [v["value"] for v in row["metricValues"]] for row in r.json().get("rows", [])]
-EV = ["rakuten_travel", "sheet_open", "rakuten_card", "card_holder", "card_entry", "click", "rakupack", "banner_click"]
+EV = ["rakuten_travel", "sheet_open", "rakuten_card", "card_holder", "card_entry", "click", "rakupack", "banner_click", "sv_open"]
 f = {"filter": {"fieldName": "eventName", "inListFilter": {"values": EV}}}
 print("## 日ごとの訪問者・セッション（date, totalUsers, sessions）")
 for r in sorted(run(["date"], ["totalUsers", "sessions"])): print("\t".join(r))
