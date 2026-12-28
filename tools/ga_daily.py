@@ -29,5 +29,7 @@ try:
     print("## 日ごと×イベント×ページの種類×場所（date, event, page_type, place, count）")
     for r in sorted(run(["date", "eventName", "customEvent:page_type", "customEvent:place"], ["eventCount"], f)): print("\t".join(r))
 except Exception as e: print("場所別は取れず:", str(e)[:200])
+print("## 条件つきで着いたページ（landingPagePlusQueryString に ? があるもの × 流入元, sessions）")
+for r in sorted(run(["landingPagePlusQueryString", "sessionSourceMedium"], ["sessions"], {"filter": {"fieldName": "landingPagePlusQueryString", "stringFilter": {"matchType": "CONTAINS", "value": "?"}}}), key=lambda r: -int(r[-1]))[:60]: print("\t".join(r))
 print("## 日ごと×流入元（date, source/medium, users）")
 for r in sorted(run(["date", "sessionSourceMedium"], ["totalUsers"])): print("\t".join(r))
