@@ -118,6 +118,9 @@ def area_pages(ck, a, o, end):
     h = h.replace('<script src="../../../assets/ppl.js', f'<script>try{{localStorage.setItem("yb_ppl","{pp}")}}catch(e){{}}</script><script src="../../../assets/ppl.js', 1)
     note = ("" if ck == "one" else SHORT[ck] + "・") + f"この先60日（{md(end)}泊まで）の料金" if end else ""
     h = put_bar(h, bar(bar_links(a, ck, "../"), note))
+    # こだわりのリンクのうち、ページが無いもの（人数別の料金だと条件に入る宿がふえる：ハイクラス・1万円台など）は外す（2026/1/3 リンク切れ）
+    h = re.sub(r'<li><a href="\.\./\.\./\.\./(tags/[a-z0-9-]+/[a-z0-9-]+/)">.*?</a></li>',
+               lambda m: m.group(0) if os.path.isfile(f"{OUT}/{m.group(1)}index.html") else "", h)
     d = f"{OUT}/areas/{a}/{slug}/index.html"; os.makedirs(os.path.dirname(d), exist_ok=True)
     open(d, "w", encoding="utf-8").write(h)
     return True
@@ -152,10 +155,21 @@ def main():
         if not os.path.isdir(f"{OUT}/areas/{a}"): continue
         for ck, (slug, _, _) in CK.items():
             if ck not in made.get(a, set()): shutil.rmtree(f"{OUT}/areas/{a}/{slug}", ignore_errors=True)
+        # 帯の「1名／3人家族／4人家族」のうち、ページが作れなかった人数は、帯から外す（2026/1/3 リンク切れ）
+        miss = [ck for ck in CK if ck not in made.get(a, set())]
+        if a in made and miss:
+            for ck in made[a]:
+                fv = f"{OUT}/areas/{a}/{CK[ck][0]}/index.html"
+                if os.path.isfile(fv):
+                    hv = open(fv, encoding="utf-8").read()
+                    for m_ck in miss: hv = re.sub(r'<a href="[^"]*" data-bn="ppl_' + m_ck + r'"[^>]*>[^<]*</a>', "", hv)
+                    open(fv, "w", encoding="utf-8").write(hv)
         f = f"{OUT}/areas/{a}/index.html"
         if a in made and os.path.isfile(f):
             h = open(f, encoding="utf-8").read()
-            open(f, "w", encoding="utf-8").write(put_bar(h, bar(bar_links(a, "two", ""), ""))); nar += 1
+            hb = put_bar(h, bar(bar_links(a, "two", ""), ""))
+            for m_ck in miss: hb = re.sub(r'<a href="[^"]*" data-bn="ppl_' + m_ck + r'"[^>]*>[^<]*</a>', "", hb)
+            open(f, "w", encoding="utf-8").write(hb); nar += 1
     # 宿ページの帯（中身は hotel.js が作る。人数別の料金があるエリアの宿だけ）
     nh = 0
     tabs = '<button type="button" data-ppl="two" aria-pressed="true">2名</button>' + "".join(f'<button type="button" data-ppl="{ck}" aria-pressed="false">{lab}</button>' for ck, (_, lab, _) in CK.items()) + OTH

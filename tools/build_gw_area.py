@@ -126,6 +126,7 @@ def build(area, made, h=None):
             p, d = min(pv, key=lambda x: (x[0], x[1])); rs.append((p, d, no))
     rs.sort()
     its = [item(i + 1, no, yen(p), f"いちばん安い日 {lab(d)}泊", "", d) for i, (p, d, no) in enumerate(rs[:10])]
+    its = [x.replace('href="../../hotels/', f'href="{base}hotels/') for x in its]   # item は2階層（/features/x/）用。このページは4階層なので直す（2026/1/3 リンク切れ）
     if its:
         secs += (f'<section class="rsec"><h2>{esc(nm)}で、{HS}にいちばん安い日（宿）</h2><p class="rlead">{N0.month}/{N0.day}〜{N1.month}/{N1.day}に泊まる日で、宿ごとにいちばん安い日の料金です。</p>'
                  f'<ol class="rl">{"".join(its[:5])}</ol>'

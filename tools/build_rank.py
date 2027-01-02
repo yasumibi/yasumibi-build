@@ -248,7 +248,8 @@ for a in AREAS:
     # まとめの表の「ゴールデンウィーク」の行を、エリア×GWのページへのリンクに（2026/12/15 回遊。今ある場所に入れる）
     _gl0 = gw_link(a["key"])
     if _gl0 and _gl0["area"] and _gl0["slug"] == "gw":
-        _tbl = re.sub(r"<dt>ゴールデンウィーク</dt><dd>([^<]*)</dd>", lambda m: f'<dt>ゴールデンウィーク</dt><dd><a class="tk-l" href="{base}renkyu/2027/gw/{a["key"]}/">{m.group(1)} ›</a></dd>', _tbl, count=1)
+        if _gl0 and _gl0.get("area"):   # GWのページ（沖縄などはまとめのページ）があるときだけリンク（2026/1/3 リンク切れ）
+            _tbl = re.sub(r"<dt>ゴールデンウィーク</dt><dd>([^<]*)</dd>", lambda m: f'<dt>ゴールデンウィーク</dt><dd><a class="tk-l" href="{base}{_gl0["url"]}">{m.group(1)} ›</a></dd>', _tbl, count=1)
     # 街の「ホテルが高い日・安い日」へ（2026/12/15）。案A：最初の1画面の下に1行／案B：このまとめの表に1行
     _tk = _TAKAI.get(a["key"])
     if _tk:
