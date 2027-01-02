@@ -29,6 +29,11 @@ try:
     print("## 日ごと×イベント×ページの種類×場所（date, event, page_type, place, count）")
     for r in sorted(run(["date", "eventName", "customEvent:page_type", "customEvent:place"], ["eventCount"], f)): print("\t".join(r))
 except Exception as e: print("場所別は取れず:", str(e)[:200])
+print("## 404（ページ名が「ページが見つかりません」）のURL × 参照元 × 流入元（pagePathPlusQueryString, pageReferrer, source/medium, views）")
+nf = {"filter": {"fieldName": "pageTitle", "stringFilter": {"matchType": "CONTAINS", "value": "ページが見つかりません"}}}
+for r in sorted(run(["pagePathPlusQueryString", "pageReferrer", "sessionSourceMedium"], ["screenPageViews"], nf, 1000), key=lambda r: -int(r[-1])): print("\t".join(r))
+print("## 404 の日ごと（date, views, users）")
+for r in sorted(run(["date"], ["screenPageViews", "totalUsers"], nf)): print("\t".join(r))
 print("## 条件つきで着いたページ（landingPagePlusQueryString に ? があるもの × 流入元, sessions）")
 for r in sorted(run(["landingPagePlusQueryString", "sessionSourceMedium"], ["sessions"], {"filter": {"fieldName": "landingPagePlusQueryString", "stringFilter": {"matchType": "CONTAINS", "value": "?"}}}), key=lambda r: -int(r[-1]))[:60]: print("\t".join(r))
 print("## 日ごと×流入元（date, source/medium, users）")
